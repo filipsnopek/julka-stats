@@ -107,7 +107,7 @@ export function renderToday(): void {
     botHtml=bottleSvg(1-Math.min(1,frac),'bh');
     const nx=new Date(+parseT(lf.t)+iv*60000);
     const nextLine=late?`<div class="hl2 late">${ic('bottle')}<span>Už je čas na kŕmenie</span></div>`
-      :`<div class="hl2">${ic('bottle')}<span>ďalšie asi o <b>${pad(nx.getHours())}:${pad(nx.getMinutes())}</b></span></div>`;
+      :`<div class="hl2"><span class="npill"><svg class="ic nclk" viewBox="0 0 32 32" aria-hidden="true"><path d="M7 7 4 10M25 7l3 3" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" fill="none"/><circle cx="16" cy="17" r="9.5" fill="#fff" stroke="currentColor" stroke-width="2.6"/><path d="M16 11.5V17l3.6 2.4" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" fill="none"/></svg><span>~<b>${pad(nx.getHours())}:${pad(nx.getMinutes())}</b></span></span></div>`;
     txt=`<div class="hbig">${fe.big}<small>${fe.unit}</small></div>
       <div class="hero-main">${lf.t.slice(11)} · ${lf.ml} ml</div>
       ${lf.t.slice(0,10)!==tk?`<div class="hero-sub">${dayLabel(lf.t.slice(0,10)).big}</div>`:''}
