@@ -33,8 +33,9 @@ function doPost(e) {
     if (req.fn === 'login') return json_({ ok: true, data: login_(req.idToken) });
 
     CALLER_ = verifySession_(req.token).email;
-    const f = apiFuncs_()[req.fn];
-    if (!f) throw new Error('Neznáma funkcia.');
+    const funcs = apiFuncs_();
+    if (typeof req.fn !== 'string' || !Object.prototype.hasOwnProperty.call(funcs, req.fn)) throw new Error('Neznáma funkcia.');
+    const f = funcs[req.fn];
     return json_({ ok: true, data: req.arg === undefined || req.arg === null ? f() : f(req.arg) });
   } catch (err) {
     return json_({ ok: false, code: err.code || 'error', error: String(err && err.message ? err.message : err) });
