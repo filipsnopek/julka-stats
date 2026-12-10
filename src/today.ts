@@ -131,7 +131,7 @@ export function renderToday(): void {
     </div>
     ${supBar(t.items)}
     <h2>Dnešné záznamy</h2>
-    <div class="card">${t.items.length?`<ul class="list">${t.items.slice().reverse().map(rowHtml).join('')}</ul>`:`<div class="empty"><span class="big">${ic('teddy')}</span>Dnes zatiaľ nič nezapísané.</div>`}</div>`;
+    <div class="card">${t.items.length?`<ul class="list">${t.items.slice().reverse().map(rowHtml).join('')}</ul>`:`<div class="empty"><span class="big">${ic('teddy')}</span>Dnes zatiaľ nič nezapísané.<br><small>Prvé kŕmenie pridáš tlačidlom hore.</small></div>`}</div>`;
   animateBottle(t.ml,lf?1-Math.min(1,(Date.now()-+parseT(lf.t))/(iv*60000)):0);
 }
 

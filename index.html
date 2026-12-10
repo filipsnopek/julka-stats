@@ -100,6 +100,8 @@ h2{font-size:13px;text-transform:uppercase;letter-spacing:.07em;color:var(--mute
 .rmain b{font-size:17px;font-weight:650}
 .rmain small{display:block;color:var(--muted);font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .rtime{font-size:17px;font-weight:600;color:var(--muted)}
+.lerrbox{display:grid;gap:10px;justify-items:center;text-align:center}.lerrbox span{color:var(--muted)}
+.empty small{display:block;margin-top:4px;font-size:13px}
 .empty{padding:26px 16px;text-align:center;color:var(--muted)}
 
 /* history */
@@ -647,6 +649,7 @@ header h1 .ic{width:1.25em;height:1.25em;vertical-align:-.3em}
   <p style="margin:0 0 12px;color:var(--muted)">Meno sa ukladá pri každom zázname, aby bolo vidno, kto čo zapísal.</p>
   <div class="f"><label for="nameIn">Tvoje meno</label><input type="text" id="nameIn" required maxlength="30" autocomplete="off" placeholder="napr. Mama"></div>
   <div class="actions2"><button type="button" class="btn" id="nameCancel">Zrušiť</button><button type="submit" class="btn primary">OK</button></div>
+  <div class="f"><label>Vzhľad</label><div class="chips" id="themeSel" style="grid-template-columns:repeat(3,1fr);margin:0" role="group" aria-label="Vzhľad"><button type="button" data-th="auto">Auto</button><button type="button" data-th="light">Svetlý</button><button type="button" data-th="dark">Tmavý</button></div></div>
   <button type="button" class="btn block" id="logoutBtn" style="margin-top:10px" hidden>Odhlásiť sa z tohto zariadenia</button>
 </form></dialog>
 

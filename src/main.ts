@@ -6,10 +6,11 @@ import { API } from './config.js';
 import { S } from './state.js';
 import { refresh } from './sync.js';
 import { store, todayKey } from './util.js';
+import { applyTheme } from './theme.js';
 import { askName, emailName, showWho } from './who.js';
 
 /* ---------- štart ---------- */
-S.who=store('who')||'';showWho();
+applyTheme();S.who=store('who')||'';showWho();
 document.querySelectorAll<HTMLElement>('[data-ic]').forEach(el => { if (!el.querySelector('.ic')) el.insertAdjacentHTML('afterbegin', ic(el.dataset.ic!)); });
 
 export function boot(): void {

@@ -48,7 +48,7 @@ export function weekAvg(list: Entry[], from: number, to: number) { // dni od 'fr
 }
 export function weekCard(list: Entry[]): string {
   const w=weekAvg(list,1,7),p=weekAvg(list,8,14);
-  if(!w.n)return'<div class="card empty">Zatiaľ málo dát.</div>';
+  if(!w.n)return'<div class="card empty">Zatiaľ málo dát.<br><small>Prehľad sa objaví po pár dňoch zápisov.</small></div>';
   const df=p.n?w.ml-p.ml:null;
   return`<div class="grid5"><div class="card stat"><small>Priemer za deň</small><b>${w.ml} ml</b>
       <span>${df==null?'bez porovnania s predošlým týždňom':'<span class="'+(df>=0?'up':'down')+'" style="font-weight:800">'+(df>=0?'+':'−')+Math.abs(df)+' ml</span> oproti predošlým 7 dňom ('+p.ml+' ml)'}</span></div>
