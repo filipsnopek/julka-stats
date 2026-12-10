@@ -118,7 +118,7 @@ export function renderToday(): void {
   }
   // porovnanie: koľko bolo celkovo včera o tomto čase
   const nt=nowTime(),ySoFar=yg?sum(yg.feeds.filter(f=>f.t.slice(11)<=nt),f=>f.ml||0):0,dY=t.ml-ySoFar;
-  const cmp=yg&&yg.ml>0?`včera o tomto čase <strong>${ySoFar} ml</strong> <span class="${dY>=0?'up':'down'}" style="font-weight:800;display:inline">(${dY>=0?'+':'−'}${Math.abs(dY)})</span>`:'zatiaľ bez porovnania';
+  const cmp=yg&&yg.ml>0?`<span class="ypill"><svg class="ic yclk" viewBox="0 0 32 32" aria-hidden="true"><path d="M5.5 16a10.5 10.5 0 1 0 3.2-7.5" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" fill="none"/><path d="M5 4.5v5h5" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" fill="none"/><path d="M16 10.5V16l3.4 2.2" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" fill="none"/></svg><span>včera <strong>${ySoFar} ml</strong></span> <span class="${dY>=0?'up':'down'}" style="font-weight:800;display:inline">${dY>=0?'+':'−'}${Math.abs(dY)}</span></span>`:'zatiaľ bez porovnania';
   const ref=yg&&yg.ml>0?yg.ml:700;
   $('p-today').innerHTML=`
     <div class="card hero ${tod.c}"><div class="sky" aria-hidden="true">${tod.sky}</div>
