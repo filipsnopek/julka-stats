@@ -33,7 +33,7 @@ export function animateBottle(ml: number, frac: number): void {
     );
     a.currentTime = elapsed;
   }
-  const card = document.querySelector<HTMLElement>('#p-today .summary');
+  const card = document.querySelector<HTMLElement>('#p-today .hero-side');
   if (card && running.delta > 0) {
     const b = document.createElement('span');
     b.className = 'plusml';

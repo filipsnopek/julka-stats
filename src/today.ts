@@ -99,7 +99,7 @@ export function renderToday(): void {
   const y=new Date();y.setDate(y.getDate()-1);const yk=dayKey(y),yg=g.get(yk);
   const lf=lastOf(list,'k'),ls=lastOf(list,'s'),tod=timeOfDay(),iv=avgInterval(list);
   // hero: fľaška sa vyprázdňuje podľa času od posledného kŕmenia; pod časom len dva stručné riadky
-  let botHtml: string,txt: string,late=false;
+  let botHtml: string,txt: string,foot='',late=false;
   const poopLine=ls?`<div class="hl2">${ic('poop')}<span>stolica pred <b data-gap="${+parseT(ls.t)}">${fmtGap(Math.max(0,Math.round((Date.now()-+parseT(ls.t))/60000)))}</b></span></div>`:'';
   if(lf){
     const el=Date.now()-+parseT(lf.t),frac=el/(iv*60000),fe=fmtElapsed(el);
@@ -111,11 +111,12 @@ export function renderToday(): void {
     txt=`<div class="hlab">Posledné kŕmenie</div>
       <div class="hbig">${fe.big}<small>${fe.unit}</small></div>
       <div class="hero-main">${lf.t.slice(11)} · ${lf.ml} ml</div>
-      ${lf.t.slice(0,10)!==tk?`<div class="hero-sub">${dayLabel(lf.t.slice(0,10)).big}</div>`:''}
-      ${nextLine}${poopLine}`;
+      ${lf.t.slice(0,10)!==tk?`<div class="hero-sub">${dayLabel(lf.t.slice(0,10)).big}</div>`:''}`;
+    foot=nextLine+poopLine;
   }else{
     botHtml=bottleSvg(0,'bh');
-    txt=`<div class="hlab">Posledné kŕmenie</div><div class="hero-main">zatiaľ nič</div>${poopLine}`;
+    txt=`<div class="hlab">Posledné kŕmenie</div><div class="hero-main">zatiaľ nič</div>`;
+    foot=poopLine;
   }
   // porovnanie: koľko bolo celkovo včera o tomto čase
   const nt=nowTime(),ySoFar=yg?sum(yg.feeds.filter(f=>f.t.slice(11)<=nt),f=>f.ml||0):0,dY=t.ml-ySoFar;
@@ -123,16 +124,15 @@ export function renderToday(): void {
   const ref=yg&&yg.ml>0?yg.ml:700;
   $('p-today').innerHTML=`
     <div class="card hero ${tod.c}"><div class="sky" aria-hidden="true">${tod.sky}</div>
-      <div class="hero-flex"><div class="hbot${late?' late':''}">${botHtml}</div><div class="hero-txt"><div class="greet">${tod.g}${S.who?', '+esc(S.who):''}</div>${ageLine()}${txt}</div></div>
+      <div class="hero-flex"><div class="hbot${late?' late':''}">${botHtml}</div><div class="hero-txt"><div class="greet">${tod.g}${S.who?', '+esc(S.who):''}</div>${ageLine()}${txt}</div>
+        <div class="hero-side"><div class="bc-main"><small>Dnes</small><b>${t.ml} ml</b><span>${cmp}</span></div>
+          <div class="mini"><span><b>${t.feeds.length}</b> kŕmení</span><span><b>${t.feeds.length?Math.round(t.ml/t.feeds.length):'–'}</b> Ø ml</span><span><b>${t.poops.length}</b> stolíc</span></div></div></div>
       ${dayStrip(t)}
-      </div>
+      <div class="hfoot">${foot}</div></div>
     <div class="actions">
       <button class="act feed" data-add="k"><span class="plus" aria-hidden="true">+</span><span class="e">${ic('bottle')}</span><span class="lbl"><small>Pridať</small>kŕmenie</span></button>
       <button class="act poop" data-add="s"><span class="plus" aria-hidden="true">+</span><span class="e">${ic('poop')}</span><span class="lbl"><small>Pridať</small>stolicu</span></button>
     </div>
-    <div class="card summary">
-      <div class="bc-main"><small>Dnes</small><b>${t.ml} ml</b><span>${cmp}</span></div>
-      <div class="mini"><span><b>${t.feeds.length}</b> kŕmení</span><span><b>${t.feeds.length?Math.round(t.ml/t.feeds.length):'–'}</b> Ø ml</span><span><b>${t.poops.length}</b> stolíc</span></div></div>
     ${supBar(t.items)}
     <h2>Dnešné záznamy</h2>
     <div class="card">${t.items.length?`<ul class="list">${t.items.slice().reverse().map(rowHtml).join('')}</ul>`:`<div class="empty"><span class="big">${ic('teddy')}</span>Dnes zatiaľ nič nezapísané.</div>`}</div>`;
