@@ -25,7 +25,7 @@ export function animateBottle(ml: number, frac: number): void {
   if (!running) return;
   const elapsed = Date.now() - running.start;
   if (elapsed >= BUBBLE_MS) { running = null; return; }
-  const milk = document.querySelector<SVGElement>('#p-today .milk');
+  const milk = document.querySelector<SVGElement>('#p-today .summary .milk');
   if (milk && elapsed < MILK_MS) {
     const a = milk.animate(
       [{ transform: `translateY(${running.dy}px)` }, { transform: 'translateY(0)' }],

@@ -1,6 +1,7 @@
 import { animateBottle } from './anim.js';
 import { ageD, fmtAge } from './growth.js';
 import { SUPS, ic } from './icons.js';
+import { fmtGap } from './stats.js';
 import { S } from './state.js';
 import type { DayGroup, Entry, EntryType } from './types.js';
 import { $, ago, dayKey, dayLabel, esc, nowTime, pad, parseT, sum, todayKey } from './util.js';
@@ -70,16 +71,16 @@ export function fmtElapsed(ms: number): {big:string;unit:string} {
 }
 export function timeOfDay(): {c:string;sky:string;g:string} {const h=new Date().getHours();
   return h>=5&&h<10?{c:'morning',sky:ic('sunrise'),g:'Dobré ráno'}:h>=10&&h<18?{c:'day',sky:ic('sun'),g:'Dobrý deň'}:h>=18&&h<22?{c:'evening',sky:ic('sunset'),g:'Dobrý večer'}:{c:'night',sky:ic('moon'),g:'Dobrú noc'}}
-export function bottleSvg(frac: number): string {
+export function bottleSvg(frac: number, cid = 'bc'): string {
   const f=Math.max(.04,Math.min(1,frac)),top=34,bot=100,h=(bot-top)*f,y=bot-h;
   const marks=[0,1,2,3].map(i=>`<line x1="38" x2="${i%2?44:48}" y1="${top+(bot-top)*i/4+(bot-top)/8}" y2="${top+(bot-top)*i/4+(bot-top)/8}" stroke="var(--feed)" stroke-width="1.4" opacity=".55"/>`).join('');
   return `<svg class="bottle" viewBox="0 0 60 110" aria-hidden="true">
-    <defs><clipPath id="bc"><rect x="10" y="${top}" width="40" height="${bot-top}" rx="9"/></clipPath></defs>
+    <defs><clipPath id="${cid}"><rect x="10" y="${top}" width="40" height="${bot-top}" rx="9"/></clipPath></defs>
     <path d="M24 6c0-3 2-5 6-5s6 2 6 5v8H24z" fill="var(--poop)" opacity=".85"/>
     <rect x="17" y="13" width="26" height="9" rx="3" fill="var(--feed)"/>
     <rect x="13" y="21" width="34" height="14" rx="5" fill="var(--feed)" opacity=".85"/>
     <rect x="10" y="${top}" width="40" height="${bot-top}" rx="9" fill="var(--feed-soft)" stroke="var(--feed)" stroke-width="2"/>
-    <g clip-path="url(#bc)"><g class="milk"><rect x="10" y="${y}" width="40" height="${h+2}" fill="var(--milk)"/>
+    <g clip-path="url(#${cid})"><g class="milk"><rect x="10" y="${y}" width="40" height="${h+2}" fill="var(--milk)"/>
       <path d="M10 ${y}q5-4 10 0t10 0t10 0t10 0v3H10z" fill="var(--milk)"/></g></g>${marks}</svg>`;
 }
 export function ageLine(): string {
@@ -97,35 +98,37 @@ export function renderToday(): void {
   const t: DayGroup=g.get(tk)||{key:tk,feeds:[],poops:[],ml:0,items:[]};
   const y=new Date();y.setDate(y.getDate()-1);const yk=dayKey(y),yg=g.get(yk);
   const lf=lastOf(list,'k'),ls=lastOf(list,'s'),tod=timeOfDay(),iv=avgInterval(list);
-  // ring
-  let ringHtml,txt,nextHtml='';
+  // hero: fľaška sa vyprázdňuje podľa času od posledného kŕmenia, dlaždice ukazujú stolicu a ďalšie kŕmenie
+  let botHtml: string,txt: string,nextTile: string,late=false;
   if(lf){
-    const el=Date.now()-+parseT(lf.t),frac=el/(iv*60000),fe=fmtElapsed(el),C=2*Math.PI*44;
-    ringHtml=`<div class="ring${frac>=1?' late':''}"><svg viewBox="0 0 104 104"><circle class="trk" cx="52" cy="52" r="44" fill="none" stroke-width="9"/>
-      <circle class="prg" cx="52" cy="52" r="44" fill="none" stroke-width="9" stroke-linecap="round" stroke-dasharray="${C}" stroke-dashoffset="${C*(1-Math.min(1,Math.max(.02,frac)))}"/></svg>
-      <div class="mid"><b>${fe.big}</b><small>${fe.unit}</small></div></div>`;
-    txt=`<div class="hero-label">Posledné kŕmenie</div>
+    const el=Date.now()-+parseT(lf.t),frac=el/(iv*60000),fe=fmtElapsed(el);
+    late=frac>=1;
+    botHtml=bottleSvg(1-Math.min(1,frac),'bh');
+    txt=`<div class="hlab">Posledné kŕmenie</div>
+      <div class="hbig">${fe.big}<small>${fe.unit}</small></div>
       <div class="hero-main">${lf.t.slice(11)} · ${lf.ml} ml</div>
       ${lf.t.slice(0,10)!==tk?`<div class="hero-sub">${dayLabel(lf.t.slice(0,10)).big}</div>`:''}`;
-    const nx=new Date(parseT(lf.t).getTime()+iv*60000);
-    nextHtml=frac>=1?`<span>${ic('bottle')} <b>Už je čas na kŕmenie</b></span>`:`<span>Ďalšie asi o <b>${pad(nx.getHours())}:${pad(nx.getMinutes())}</b></span>`;
+    const nx=new Date(+parseT(lf.t)+iv*60000),late_m=Math.round((Date.now()-+nx)/60000);
+    nextTile=late
+      ?`<div class="tile late">${ic('bottle')}<b>Už je čas</b><small>mešká ${fmtGap(Math.max(1,late_m))}</small></div>`
+      :`<div class="tile">${ic('bottle')}<b>${pad(nx.getHours())}:${pad(nx.getMinutes())}</b><small>asi o ${fmtGap(Math.max(1,-late_m))}</small></div>`;
   }else{
-    ringHtml=`<div class="ring"><svg viewBox="0 0 104 104"><circle class="trk" cx="52" cy="52" r="44" fill="none" stroke-width="9"/></svg><div class="mid"><b>–</b></div></div>`;
-    txt=`<div class="hero-label">Posledné kŕmenie</div><div class="hero-main">zatiaľ nič</div>`;
+    botHtml=bottleSvg(0,'bh');
+    txt=`<div class="hlab">Posledné kŕmenie</div><div class="hero-main">zatiaľ nič</div>`;
+    nextTile=`<div class="tile">${ic('bottle')}<b>–</b><small>ďalšie kŕmenie</small></div>`;
   }
-  const sRow=ls?`<span>${ic('poop')} pred <b data-ago-s="1">${ago(Date.now()-+parseT(ls.t)).replace('pred ','')}</b></span>`:`<span>${ic('poop')} zatiaľ nič</span>`;
-  // porovnanie: celý včerajšok a priemer z predchádzajúcich 7 dní (bez dnešného neúplného dňa)
-  const prev: number[]=[];for(let i=1;i<=7;i++){const d=new Date();d.setDate(d.getDate()-i);const x=g.get(dayKey(d));if(x&&x.feeds.length)prev.push(x.ml)}
-  const avg7=prev.length?Math.round(sum(prev)/prev.length):0;
+  const poopTile=ls
+    ?`<div class="tile">${ic('poop')}<b data-gap="${+parseT(ls.t)}">${fmtGap(Math.max(0,Math.round((Date.now()-+parseT(ls.t))/60000)))}</b><small>stolica · dnes ${t.poops.length}×</small></div>`
+    :`<div class="tile">${ic('poop')}<b>–</b><small>stolica · zatiaľ nič</small></div>`;
+  // porovnanie: koľko bolo celkovo včera o tomto čase
   const nt=nowTime(),ySoFar=yg?sum(yg.feeds.filter(f=>f.t.slice(11)<=nt),f=>f.ml||0):0,dY=t.ml-ySoFar;
-  const cmp=[yg&&yg.ml>0?`včera o tomto čase <strong>${ySoFar} ml</strong> <span class="${dY>=0?'up':'down'}" style="font-weight:800;display:inline">(${dY>=0?'+':'−'}${Math.abs(dY)})</span>`:'',
-    avg7?`týždenný priemer <strong>${avg7} ml</strong>/deň`:''].filter(Boolean).join('<br>')||'zatiaľ bez porovnania';
+  const cmp=yg&&yg.ml>0?`včera o tomto čase <strong>${ySoFar} ml</strong> <span class="${dY>=0?'up':'down'}" style="font-weight:800;display:inline">(${dY>=0?'+':'−'}${Math.abs(dY)})</span>`:'zatiaľ bez porovnania';
   const ref=yg&&yg.ml>0?yg.ml:700;
   $('p-today').innerHTML=`
     <div class="card hero ${tod.c}"><div class="sky" aria-hidden="true">${tod.sky}</div>
-      <div class="hero-flex">${ringHtml}<div class="hero-txt"><div class="greet">${tod.g}${S.who?', '+esc(S.who):''}</div>${ageLine()}${txt}</div></div>
+      <div class="hero-flex"><div class="hbot${late?' late':''}">${botHtml}</div><div class="hero-txt"><div class="greet">${tod.g}${S.who?', '+esc(S.who):''}</div>${ageLine()}${txt}</div></div>
       ${dayStrip(t)}
-      <div class="hero-row">${nextHtml||'<span></span>'}${sRow}</div></div>
+      <div class="tiles">${poopTile}${nextTile}</div></div>
     <div class="actions">
       <button class="act feed" data-add="k"><span class="plus" aria-hidden="true">+</span><span class="e">${ic('bottle')}</span><span class="lbl"><small>Pridať</small>kŕmenie</span></button>
       <button class="act poop" data-add="s"><span class="plus" aria-hidden="true">+</span><span class="e">${ic('poop')}</span><span class="lbl"><small>Pridať</small>stolicu</span></button>
