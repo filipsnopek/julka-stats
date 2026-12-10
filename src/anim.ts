@@ -19,13 +19,13 @@ export function animateBottle(ml: number, frac: number): void {
   const old = prev;
   prev = { ml, frac };
   if (reduced()) return;
-  if (!old || old.ml !== ml || old.frac !== frac) {
+  if (!old || old.ml !== ml) {
     running = { start: Date.now(), dy: level(frac) - level(old ? old.frac : 0), delta: old ? ml - old.ml : 0 };
   }
   if (!running) return;
   const elapsed = Date.now() - running.start;
   if (elapsed >= BUBBLE_MS) { running = null; return; }
-  const milk = document.querySelector<SVGElement>('#p-today .summary .milk');
+  const milk = document.querySelector<SVGElement>('#p-today .hbot .milk');
   if (milk && elapsed < MILK_MS) {
     const a = milk.animate(
       [{ transform: `translateY(${running.dy}px)` }, { transform: 'translateY(0)' }],
