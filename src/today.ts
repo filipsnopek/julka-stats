@@ -123,8 +123,7 @@ export function renderToday(): void {
   $('p-today').innerHTML=`
     <div class="card hero ${tod.c}"><div class="sky" aria-hidden="true">${tod.sky}</div>
       <div class="hero-flex"><div class="hbot${late?' late':''}">${botHtml}</div><div class="hero-txt"><div class="greet">${tod.g}${S.who?', '+esc(S.who):''}${ageLine()}</div>${txt}</div>
-        <div class="hero-side"><div class="bc-main"><small>Dnes</small><b>${t.ml} ml</b><span>${cmp}</span></div>
-          <div class="mini"><span><b>${t.feeds.length}</b> kŕmení</span><span><b>${t.feeds.length?Math.round(t.ml/t.feeds.length):'–'}</b> Ø ml</span><span><b>${t.poops.length}</b> stolíc</span></div></div></div>
+        <div class="hero-side"><div class="bc-main"><small>Dnes · ${t.feeds.length}× kŕmenie</small><b>${t.ml} ml</b><span>${cmp}</span></div></div></div>
       ${dayStrip(t)}
       </div>
     <div class="actions">
