@@ -100,7 +100,6 @@ export function renderToday(): void {
   const lf=lastOf(list,'k'),ls=lastOf(list,'s'),tod=timeOfDay(),iv=avgInterval(list);
   // hero: fľaška sa vyprázdňuje podľa času od posledného kŕmenia; pod časom len dva stručné riadky
   let botHtml: string,txt: string,late=false;
-  const since=ls?`<span class="since">pred <b data-gap="${+parseT(ls.t)}">${fmtGap(Math.max(0,Math.round((Date.now()-+parseT(ls.t))/60000)))}</b></span>`:'';
   if(lf){
     const el=Date.now()-+parseT(lf.t),frac=el/(iv*60000),fe=fmtElapsed(el);
     late=frac>=1;
@@ -128,7 +127,7 @@ export function renderToday(): void {
       </div>
     <div class="actions">
       <button class="act feed" data-add="k"><span class="plus" aria-hidden="true">+</span><span class="e">${ic('bottle')}</span><span class="lbl"><small>Pridať</small>kŕmenie</span></button>
-      <button class="act poop" data-add="s"><span class="plus" aria-hidden="true">+</span><span class="e">${ic('poop')}</span><span class="lbl"><small>Pridať</small>stolicu${since}</span></button>
+      <button class="act poop" data-add="s"><span class="plus" aria-hidden="true">+</span><span class="e">${ic('poop')}</span><span class="lbl"><small>Pridať</small>stolicu</span></button>
     </div>
     ${supBar(t.items)}
     <h2>Dnešné záznamy</h2>
