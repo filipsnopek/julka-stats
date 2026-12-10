@@ -87,7 +87,7 @@ export function ageLine(): string {
   const st=S.growth.settings||{};if(!st.birth)return'';
   const d=ageD(todayKey(),st.birth);if(!(d>=0))return'';
   const nm=st.name?esc(st.name):'Bábätko';
-  return`<span class="agel"> · ${nm} ${fmtAge(d)}</span>`}
+  return`<span class="agel"><i class="dotsep"> · </i>${nm} ${fmtAge(d)}</span>`}
 export function dayStrip(t: DayGroup): string {
   const pos=(s: string)=>((+s.slice(11,13))*60+(+s.slice(14,16)))/1440*100,n=new Date(),np=(n.getHours()*60+n.getMinutes())/1440*100;
   const dots=t.items.filter(e=>e.type==='k'||e.type==='s').map(e=>`<i class="sd ${e.type==='k'?'f':'p'}" style="left:${pos(e.t).toFixed(1)}%">${ic(e.type==='k'?'bottle':'poop')}</i>`).join('');
