@@ -1,0 +1,60 @@
+/* SANDBOX: testovacie dáta pre náhľad v chate. Podvrhne adresu API, prihlásenie a fetch, takže appka beží bez servera. */
+(function(){
+ window.APP_CONFIG={apiUrl:'https://preview.invalid/exec',clientId:'preview.apps.googleusercontent.com'};
+ try{localStorage.setItem('jk_sess',JSON.stringify({token:'preview',exp:Date.now()+1e10,email:'demo@example.com',name:'Mama'}))}catch(e){}
+ try{if(!localStorage.getItem('who'))localStorage.setItem('who','Mama')}catch(e){}
+ let seed=4242;const rnd=()=>(seed=(seed*1103515245+12345)%2147483648)/2147483648;
+ const pad=n=>String(n).padStart(2,'0');
+ const dk=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+ const fmt=d=>dk(d)+' '+pad(d.getHours())+':'+pad(d.getMinutes());
+ const now=new Date();let n=0;const id=()=>'demo'+(++n);
+ let entries=[];
+ for(let back=20;back>=0;back--){
+  const day=new Date(now.getFullYear(),now.getMonth(),now.getDate()-back);
+  let t=day.getTime()+(5*60+10+Math.floor(rnd()*40))*60000,first=true;
+  const perDay=back>10?8:7; // postupne menej, ale väčšie dávky
+  while(t<day.getTime()+864e5&&t<=now.getTime()){
+   const d=new Date(t),sup=[];
+   if(first&&!(back===3)){sup.push('d')}first=false;
+   if(d.getHours()>=17&&d.getHours()<20&&rnd()<.8&&back!==5)sup.push('p');
+   if(rnd()<.12)sup.push('s');
+   const ml=(back>10?60:80)+Math.round(rnd()*9)*6;
+   entries.push({id:id(),t:fmt(d),type:'k',ml,who:rnd()<.55?'Mama':'Ocko',note:rnd()<.04?'trochu vyvrátila':'',sup});
+   t+=Math.round(24*60/perDay+(rnd()-.5)*50)*60000;
+  }
+  const k=1+Math.floor(rnd()*3);
+  for(let i=0;i<k;i++){const d=new Date(day.getTime()+(6*60+Math.floor(rnd()*15*60))*60000);
+   if(d<=now)entries.push({id:id(),t:fmt(d),type:'s',ml:null,who:rnd()<.5?'Mama':'Ocko',note:'',sup:[]})}
+ }
+  // samostatné podania doplnkov (mimo kŕmenia)
+ [[1,'s',15,40],[2,'s',21,10],[3,'p',9,15],[0,'d',8,30]].forEach(([back,k,h,mi])=>{const d=new Date(now.getFullYear(),now.getMonth(),now.getDate()-back,h,mi);if(d<=now)entries.push({id:id(),t:fmt(d),type:'o',ml:null,who:'Mama',note:'',sup:[k]})});
+ const birth=new Date(now.getFullYear(),now.getMonth(),now.getDate()-56);
+ const settings={name:'Test',birth:dk(birth),bw:2900,bl:47};
+ const gpts=[[0,2900,47],[8,2850,null],[15,3250,50],[28,3800,52],[42,4350,54],[56,4900,56]];
+ let grows=gpts.map(([a,w,l])=>({id:id(),d:dk(new Date(birth.getFullYear(),birth.getMonth(),birth.getDate()+a)),w,l,note:a===0?'pôrod':a===28?'pediatrička':''}));
+ let mss=[{id:id(),d:dk(new Date(birth.getFullYear(),birth.getMonth(),birth.getDate()+38)),icon:'heart',title:'Prvý úsmev',note:'pre babku'}];
+ const clone=o=>JSON.parse(JSON.stringify(o));
+ const st=()=>({entries:clone(entries).sort((a,b)=>a.t<b.t?-1:1),growth:{settings:settings,rows:clone(grows)},ms:clone(mss),me:'test@example.com'});
+ const api={
+  getState:()=>st(),
+  addEntry:e=>{if(!entries.some(x=>x.id===e.id))entries.push(Object.assign({},e,{id:e.id||id()}));return st()},
+  updateEntry:e=>{entries=entries.map(x=>x.id===e.id?Object.assign({},x,{t:e.t,type:e.type,ml:e.ml,note:e.note,sup:e.sup}):x);return st()},
+  deleteEntry:i=>{entries=entries.filter(x=>x.id!==i);return st()},
+  addGrowth:g=>{if(!grows.some(x=>x.id===g.id))grows.push(Object.assign({},g,{id:g.id||id()}));return st()},
+  updateGrowth:g=>{grows=grows.map(x=>x.id===g.id?Object.assign({},x,g):x);return st()},
+  deleteGrowth:i=>{grows=grows.filter(x=>x.id!==i);return st()},
+  addMilestone:g=>{if(!mss.some(x=>x.id===g.id))mss.push(Object.assign({},g,{id:g.id||id()}));return st()},
+  updateMilestone:g=>{mss=mss.map(x=>x.id===g.id?Object.assign({},x,g):x);return st()},
+  deleteMilestone:i=>{mss=mss.filter(x=>x.id!==i);return st()}
+ };
+ const realFetch=window.fetch.bind(window);
+ window.fetch=(url,opt)=>{
+  if(String(url).indexOf('preview.invalid')<0)return realFetch(url,opt);
+  const q=JSON.parse(opt.body);
+  return new Promise(res=>setTimeout(()=>{let body;
+   try{body={ok:true,data:q.fn==='getState'?st():api[q.fn](q.arg)}}catch(e){body={ok:false,error:e.message}}
+   res(new Response(JSON.stringify(body),{status:200,headers:{'Content-Type':'application/json'}}))},300));
+ };
+ window.addEventListener('DOMContentLoaded',()=>{const b=document.createElement('div');b.textContent='NÁHĽAD – testovacie dáta (neukladá sa)';
+  b.style.cssText='position:fixed;top:0;left:0;right:0;z-index:99;background:#e8590c;color:#fff;font:700 11px system-ui;text-align:center;padding:2px;pointer-events:none';document.body.appendChild(b)});
+})();

@@ -1,0 +1,19 @@
+import './events.js';
+import { getSess, showLogin } from './auth.js';
+import { ic } from './icons.js';
+import { API } from './config.js';
+import { S } from './state.js';
+import { refresh } from './sync.js';
+import { store } from './util.js';
+import { askName, emailName, showWho } from './who.js';
+
+/* ---------- štart ---------- */
+S.who=store('who')||'';showWho();
+document.querySelectorAll<HTMLElement>('[data-ic]').forEach(el => el.insertAdjacentHTML('afterbegin', ic(el.dataset.ic!)));
+
+export function boot(): void {
+  refresh().then(()=>{
+    if(!S.who){S.who=emailName();showWho();if(!S.who)askName();else if(!store('who'))askName()}
+  });
+}
+if(API&&!getSess())showLogin();else boot();

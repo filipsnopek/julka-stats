@@ -1,0 +1,91 @@
+/** Typy dát, ktoré posiela Apps Script API (zhodujú sa s hárkami Záznamy / Rast / Míľniky). */
+
+/** k = kŕmenie, s = stolica, o = samostatný doplnok */
+export type EntryType = 'k' | 's' | 'o';
+/** d = vitamín D, p = probiotiká, s = simetikón */
+export type SupKey = 'd' | 'p' | 's';
+
+export interface Entry {
+  id: string;
+  /** 'rrrr-mm-dd hh:mm' */
+  t: string;
+  type: EntryType;
+  ml: number | null;
+  who: string;
+  note: string;
+  sup: SupKey[];
+}
+
+export interface GrowthRow {
+  id: string;
+  /** 'rrrr-mm-dd' */
+  d: string;
+  /** hmotnosť v gramoch */
+  w: number | null;
+  /** dĺžka v cm */
+  l: number | null;
+  note: string;
+}
+
+export interface BabySettings {
+  name: string;
+  birth: string;
+  /** pôrodná hmotnosť (g) */
+  bw: number | null;
+  /** pôrodná dĺžka (cm) */
+  bl: number | null;
+}
+
+export interface Growth {
+  settings: Partial<BabySettings>;
+  rows: GrowthRow[];
+}
+
+export interface Milestone {
+  id: string;
+  d: string;
+  icon: string;
+  title: string;
+  note: string;
+}
+
+/** Odpoveď getState a všetkých zápisových volaní. */
+export interface AppState {
+  entries: Entry[];
+  growth?: Growth;
+  ms?: Milestone[];
+  me?: string;
+}
+
+/** Formulárové dáta pri pridávaní/úprave (id chýba pri novom zázname). */
+export type EntryInput = Omit<Entry, 'id'> & { id?: string };
+export type GrowthInput = Omit<GrowthRow, 'id'> & { id?: string };
+export type MilestoneInput = Omit<Milestone, 'id'> & { id?: string };
+
+export interface Session {
+  token: string;
+  /** čas vypršania (ms) */
+  exp: number;
+  email?: string;
+  name?: string;
+}
+
+/** Funkcie, ktoré smie stránka volať na serveri (zoznam v Api.gs → apiFuncs_). */
+export type ApiFn =
+  | 'getState'
+  | 'addEntry' | 'updateEntry' | 'deleteEntry'
+  | 'addGrowth' | 'updateGrowth' | 'deleteGrowth'
+  | 'addMilestone' | 'updateMilestone' | 'deleteMilestone';
+
+export interface ApiOk<T> { ok: true; data: T }
+export interface ApiErr { ok: false; code?: string; error?: string }
+
+/** Záznamy jedného dňa (výsledok groupByDay). */
+export interface DayGroup {
+  key: string;
+  feeds: Entry[];
+  poops: Entry[];
+  /** súčet ml za kŕmenia */
+  ml: number;
+  items: Entry[];
+}

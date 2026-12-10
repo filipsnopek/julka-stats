@@ -1,0 +1,14 @@
+{
+  "name": "julka-stats",
+  "private": true,
+  "type": "module",
+  "description": "Julkine štatistiky – aplikácia na sledovanie kŕmenia, stolice, rastu a míľnikov",
+  "scripts": {
+    "build": "node build.mjs",
+    "typecheck": "tsc -p . --noEmit",
+    "preview": "node build.mjs && python3 make_preview.py"
+  },
+  "devDependencies": {
+    "typescript": "^7.0.2"
+  }
+}

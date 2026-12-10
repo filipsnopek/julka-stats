@@ -1,0 +1,112 @@
+import { SUPS } from './icons.js';
+import { announceMs, milestones } from './milestones.js';
+import { render } from './render.js';
+import { S } from './state.js';
+import type { Entry, EntryInput, EntryType, SupKey } from './types.js';
+import { applyState, mutate, refresh } from './sync.js';
+import { toast } from './toast.js';
+import { all, lastOf } from './today.js';
+import { $, cleanTxt, errMsg, nowTime, todayKey, uid } from './util.js';
+
+/* ---------- formulár ---------- */
+export const dlg=$<HTMLDialogElement>('dlg');
+export function setType(t: EntryType): void {
+  S.formType=t;
+  const sl=$('supBox').querySelector('.lab,label,span');if(sl)sl.textContent=t==='o'?'Doplnok':'Pridané do kŕmenia';
+  if(t!=='o')$<HTMLInputElement>(t==='s'?'ty-s':'ty-k').checked=true;
+  $('form').querySelector<HTMLElement>('.seg')!.hidden=t==='o';
+  $('mlBox').hidden=t!=='k';$('supBox').hidden=t==='s';
+}
+export function setMl(v: number|string|null): void {
+  $<HTMLInputElement>('ml').value=v===''||v==null?'':String(v);
+  document.querySelectorAll<HTMLElement>('#chips button').forEach(b=>b.setAttribute('aria-pressed',String(Number(b.dataset.v)===Number(v))));
+}
+export function setSup(arr: SupKey[]): void {
+  $('sups').innerHTML=SUPS.map(x=>`<button type="button" class="sup" data-k="${x.k}" aria-pressed="${arr.includes(x.k)}"><span class="se">${x.e}</span>${x.n}</button>`).join('');
+}
+export function getSup(): SupKey[] {return[...document.querySelectorAll<HTMLElement>('#sups .sup[aria-pressed=true]')].map(b=>b.dataset.k as SupKey)}
+/** Východzie hodnoty formulára (date = 'rrrr-mm-dd', time = 'hh:mm'). */
+export interface FormInit { id?: string|null; type: EntryType; ml?: number|null; sup?: SupKey[]; date: string; time: string; note?: string }
+
+export function openForm(init: FormInit): void {
+  S.editing=init.id||null;
+  $('dlgTitle').textContent=init.id?(init.type==='o'?'Upraviť doplnok':'Upraviť záznam'):'Nový záznam';
+  setType(init.type);
+  const lf=lastOf(all(),'k');
+  setMl(init.type==='k'||init.ml?(init.ml!=null?init.ml:(lf&&lf.ml)||80):'');
+  setSup(init.sup||[]);
+  $<HTMLInputElement>('date').value=init.date;$<HTMLInputElement>('time').value=init.time;$<HTMLInputElement>('note').value=init.note||'';
+  $('formErr').textContent='';$('del').hidden=!init.id;$('del').textContent='Zmazať záznam';$('del').dataset.sure='';
+  $<HTMLButtonElement>('save').disabled=false;
+  dlg.showModal();
+  if(document.activeElement instanceof HTMLElement)document.activeElement.blur();
+}
+export function openAdd(type: EntryType): void {openForm({type,date:todayKey(),time:nowTime()})}
+export function readForm(): EntryInput {
+  const type=(S.formType==='o'?'o':document.querySelector<HTMLInputElement>('input[name=type]:checked')!.value) as EntryType;
+  const date=$<HTMLInputElement>('date').value,time=$<HTMLInputElement>('time').value;
+  if(!date||!time)throw new Error('Vyplň dátum a čas.');
+  const e: EntryInput={type,t:date+' '+time,ml:null,note:cleanTxt($<HTMLInputElement>('note').value,200),who:cleanTxt(S.who,40),sup:[]};
+  if(type==='k'){
+    const ml=Math.round(Number($<HTMLInputElement>('ml').value));
+    if(!ml||ml<1||ml>500)throw new Error('Množstvo musí byť 1 – 500 ml.');
+    e.ml=ml;e.sup=getSup();
+  }else if(type==='o'){
+    e.sup=getSup();
+    if(!e.sup.length)throw new Error('Vyber aspoň jeden doplnok.');
+  }else e.sup=[];
+  return e;
+}
+export async function saveForm(ev: Event): Promise<void> {
+  ev.preventDefault();
+  let e: EntryInput;try{e=readForm()}catch(x){$('formErr').textContent=errMsg(x);return}
+  const editId=S.editing,msBefore=milestones();
+  const reopen=()=>openForm({id:editId,type:e.type,ml:e.ml,sup:e.sup,date:e.t.slice(0,10),time:e.t.slice(11),note:e.note});
+  dlg.close();
+  if(editId){
+    const old=S.entries.find(x=>x.id===editId);
+    S.entries=S.entries.map(x=>x.id===editId?Object.assign({},x,e,{who:x.who}):x);render();
+    const st=await mutate('updateEntry',Object.assign({id:editId},e),()=>{if(old)S.entries=S.entries.map(x=>x.id===editId?old:x);render();reopen()});
+    if(st){applyState(st);render();announceMs(msBefore)}
+  }else{
+    const tmp: Entry=Object.assign({id:'tmp'+(++S.tmpN)},e);S.temps.push(tmp);render();
+    const st=await mutate('addEntry',Object.assign({id:uid()},e),()=>{reopen()});
+    S.temps=S.temps.filter(x=>x!==tmp);
+    if(st)applyState(st);
+    render();
+    if(st)announceMs(msBefore);
+  }
+}
+export async function deleteCurrent(): Promise<void> {
+  const b=$('del');
+  if(!b.dataset.sure){b.dataset.sure='1';b.textContent='Naozaj zmazať? Klepni znova';return}
+  const id=S.editing;dlg.close();
+  S.entries=S.entries.filter(x=>x.id!==id);render();
+  const st=await mutate('deleteEntry',id,()=>{refresh()});
+  if(st){applyState(st);render()}
+}
+
+/* ---------- doplnok mimo kŕmenia: klepnutie = hneď zapísať ---------- */
+/** Doplnok sa nezapíše hneď: najprv sa pýtame na potvrdenie. */
+export function askSup(k: SupKey): void {
+  const x = SUPS.find(v => v.k === k);
+  if (!x || S.supBusy.has(k)) return;
+  $('supTxt').innerHTML = `<span class="se">${x.e}</span><span></span>`;
+  $('supTxt').lastElementChild!.textContent = `${x.n} · ${nowTime()}`;
+  $<HTMLDialogElement>('supDlg').dataset.k = k;
+  $<HTMLDialogElement>('supDlg').showModal();
+}
+export async function logSup(k: SupKey): Promise<void> {
+  const x=SUPS.find(v=>v.k===k);if(!x||S.supBusy.has(k))return;
+  S.supBusy.add(k);
+  const id=uid(),e: EntryInput={type:'o',t:todayKey()+' '+nowTime(),ml:null,note:'',who:S.who,sup:[k]};
+  const tmp: Entry=Object.assign({id:'tmp'+(++S.tmpN)},e);S.temps.push(tmp);render();
+  const st=await mutate('addEntry',Object.assign({id},e));
+  S.temps=S.temps.filter(t=>t!==tmp);S.supBusy.delete(k);
+  if(st){applyState(st);render();toast(x.n+' zapísaný · '+e.t.slice(11),'Späť',()=>undoSup(id),x.e)}else render();
+}
+export async function undoSup(id: string): Promise<void> {
+  S.entries=S.entries.filter(x=>x.id!==id);render();
+  const st=await mutate('deleteEntry',id,()=>refresh());
+  if(st){applyState(st);render();toast('Zápis bol vrátený späť')}
+}

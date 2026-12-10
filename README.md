@@ -1,0 +1,3 @@
+# Julkine štatistiky
+
+Súkromná aplikácia.

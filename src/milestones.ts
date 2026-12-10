@@ -1,0 +1,134 @@
+import { ageD, dparse, growthRows, nf, shortDate } from './growth.js';
+import { ic } from './icons.js';
+import { render } from './render.js';
+import { S } from './state.js';
+import type { DayGroup, GrowthRow, Milestone, MilestoneInput } from './types.js';
+import { applyState, mutate, refresh } from './sync.js';
+import { toast } from './toast.js';
+import { all, groupByDay } from './today.js';
+import { $, cleanTxt, dayKey, esc, parseT, todayKey, uid } from './util.js';
+
+/* vlastný míľnik */
+export const mDlg=$<HTMLDialogElement>('mDlg');
+export const M_ICONS=['smile','laugh','roll','sit','crawl','steps','tooth','spoon','cup','talk','clap','rattle','bath','stroller','sleep','gift','cross','suitcase','star','heart','cake','balloon','trophy','teddy'];
+export const M_SUG: [string,string][]=[['Prvý úsmev','smile'],['Prvý smiech','laugh'],['Prevrátila sa','roll'],['Sedí s oporou','sit'],['Prvé lezenie','crawl'],['Prvé kroky','steps'],['Prvý zúbok','tooth'],['Prvá kaša','spoon'],['Pije z hrnčeka','cup'],['Prvé slovo','talk'],['Prvé tlieskanie','clap'],['Chytila hračku','rattle'],['Prvé kúpanie','bath'],['Prvá prechádzka','stroller'],['Prespala noc','sleep'],['Prvé Vianoce','gift'],['Prvá prehliadka','cross'],['Prvý výlet','suitcase']];
+export function pickIcon(k: string): void {S.micon=k;$('mIcons').querySelectorAll<HTMLButtonElement>('button').forEach(b=>b.setAttribute('aria-checked',String(b.dataset.ic===k)))}
+export function openM(init: Partial<MilestoneInput>): void {
+  S.medit=init.id||null;
+  $('mTitle').textContent=init.id?'Upraviť míľnik':'Nový míľnik';
+  $<HTMLInputElement>('mT').value=init.title||'';$<HTMLInputElement>('mD').value=init.d||'';$<HTMLInputElement>('mN').value=init.note||'';$('mErr').textContent='';
+  pickIcon(init.icon||'star');
+  $('mDel').hidden=!init.id;$('mDel').textContent='Zmazať míľnik';$('mDel').dataset.sure='';
+  mDlg.showModal();if(document.activeElement instanceof HTMLElement)document.activeElement.blur();
+}
+export async function saveM(ev: Event): Promise<void> {
+  ev.preventDefault();
+  const title=cleanTxt($<HTMLInputElement>('mT').value,60),d=$<HTMLInputElement>('mD').value;
+  if(!title){$('mErr').textContent='Napíš, čo sa stalo.';return}
+  if(!d){$('mErr').textContent='Vyplň dátum.';return}
+  const m: MilestoneInput={d,icon:S.micon,title,note:cleanTxt($<HTMLInputElement>('mN').value,200)},id=S.medit,reopen=()=>openM(Object.assign({id},m));
+  mDlg.close();
+  if(id){
+    const old=S.ms.find(x=>x.id===id);
+    S.ms=S.ms.map(x=>x.id===id?Object.assign({},x,m):x);render();
+    const st=await mutate('updateMilestone',Object.assign({id},m),()=>{if(old)S.ms=S.ms.map(x=>x.id===id?old:x);render();reopen()});
+    if(st){applyState(st);render()}
+  }else{
+    const tmp: Milestone=Object.assign({id:'tmpm'+(++S.tmpN)},m);S.mtemps.push(tmp);render();
+    const st=await mutate('addMilestone',Object.assign({id:uid()},m),()=>{reopen()});
+    S.mtemps=S.mtemps.filter(x=>x!==tmp);
+    if(st)applyState(st);
+    render();
+    if(st)toast('Míľnik uložený: '+title);
+  }
+}
+export async function deleteM(): Promise<void> {
+  const b=$('mDel');
+  if(!b.dataset.sure){b.dataset.sure='1';b.textContent='Naozaj zmazať? Klepni znova';return}
+  const id=S.medit;mDlg.close();
+  S.ms=S.ms.filter(x=>x.id!==id);render();
+  const st=await mutate('deleteMilestone',id,()=>{refresh()});
+  if(st){applyState(st);render()}
+}
+
+/* ---------- míľniky (počítajú sa automaticky z dát) ---------- */
+export const isTmp=(x: {id: string})=>String(x.id).startsWith('tmp');
+export const kgTxt=(g: number): string=>(g/1000).toLocaleString('sk-SK',{maximumFractionDigits:1})+' kg';
+export const AGE_MS: [number,string,('m'|undefined)?][]=[[7,'1 týždeň'],[14,'2 týždne'],[21,'3 týždne'],[1,'1 mesiac','m'],[2,'2 mesiace','m'],[3,'3 mesiace','m'],[4,'4 mesiace','m'],[5,'5 mesiacov','m'],[6,'6 mesiacov','m'],[7,'7 mesiacov','m'],[8,'8 mesiacov','m'],[9,'9 mesiacov','m'],[10,'10 mesiacov','m'],[11,'11 mesiacov','m'],[12,'1 rok','m']];
+export function ageMsDate(b: string, n: number, unit?: 'm'): string {const d=dparse(b);if(unit==='m')d.setMonth(d.getMonth()+n);else d.setDate(d.getDate()+n);return dayKey(d)}
+/** Jeden míľnik v zozname (vypočítaný alebo vlastný). kind: c vlastný, w/l/b rast, f/rb/rd/rg kŕmenie, a vek. */
+export interface MsItem { kind: string; v: number; id: string; cid?: string; d: string; e: string; t: string; sub: string }
+
+export function milestones(): MsItem[] {
+  const st=S.growth.settings||{},rows=growthRows().filter(r=>!isTmp(r)),list=all().filter(e=>!isTmp(e)),out: MsItem[]=[];
+  const add=(kind: string,v: number,id: string,d: string,e: string,t: string,sub: string)=>out.push({kind,v,id,d,e,t,sub});
+  // vlastné
+  S.ms.concat(S.mtemps).forEach(m=>out.push({kind:'c',v:0,id:'c'+m.id,cid:m.id,d:m.d,e:ic(m.icon),t:m.title,sub:m.note||''}));
+  // hmotnosť
+  const wR=rows.filter(r=>r.w!=null) as (GrowthRow&{w:number})[],bw=st.bw;
+  if(wR.length){
+    const maxW=Math.max(...wR.map(r=>r.w));
+    for(let th=(bw?Math.floor(bw/500)*500+500:3000);th<=maxW;th+=500){const r=wR.find(x=>x.w>=th)!;add('w',th,'w'+th,r.d,ic('scale'),'Dosiahla '+kgTxt(th),'nameraných '+nf(r.w)+' g')}
+    if(bw){const i=wR.findIndex(r=>r.w<bw);if(i>=0){const r=wR.slice(i).find(x=>x.w>=bw);if(r)add('b',0,'bw',r.d,ic('heart'),'Späť na pôrodnej hmotnosti','nameraných '+nf(r.w)+' g (pôrodná '+nf(bw)+' g)')}
+      const r2=wR.find(x=>x.w>=bw*2);if(r2)add('b',0,'bw2',r2.d,ic('balloon'),'Dvojnásobok pôrodnej hmotnosti',nf(r2.w)+' g')}
+  }
+  // dĺžka
+  const lR=rows.filter(r=>r.l!=null) as (GrowthRow&{l:number})[];
+  if(lR.length){
+    const maxL=Math.max(...lR.map(r=>r.l));
+    for(let th=(st.bl?Math.floor(st.bl/5)*5+5:50);th<=maxL;th+=5){const r=lR.find(x=>x.l>=th)!;add('l',th,'l'+th,r.d,ic('ruler'),'Meria '+th+' cm','nameraných '+nf(r.l,1)+' cm')}
+  }
+  // vek
+  if(st.birth){const tk=todayKey();for(const [n,t,u] of AGE_MS){const d=ageMsDate(st.birth,n,u);if(d<=tk)add('a',n,'a'+t,d,ic('cake'),'Má '+t,'')}
+    const n100=ageMsDate(st.birth,100);if(n100<=tk)add('a',100,'a100',n100,ic('star'),'100 dní života','')}
+  // kŕmenie
+  const feeds=list.filter(e=>e.type==='k'&&e.ml);
+  if(feeds.length){
+    const mx=Math.max(...feeds.map(e=>e.ml!)),f=feeds.find(e=>e.ml===mx)!;
+    for(const th of[100,150]){const x=feeds.find(e=>e.ml!>=th);if(x&&th<mx)add('f',th,'f'+th,x.t.slice(0,10),ic('bottle'),'Prvá fľaška '+th+' ml','vypila '+x.ml+' ml')}
+    add('rb',mx,'rb'+mx,f.t.slice(0,10),ic('trophy'),'Rekord: '+mx+' ml na jedno kŕmenie',f.t.slice(11)+(f.who?' · '+f.who:''));
+    const g=groupByDay(list.filter(e=>e.type==='k'));
+    if(g.size>=3){let best: DayGroup|null=null;for(const x of g.values()){if(!best||x.ml>best.ml)best=x}if(best&&best.ml>0)add('rd',best.ml,'rd'+best.ml,best.key,ic('milk'),'Najviac za deň: '+best.ml+' ml',best.feeds.length+' kŕmení'+(best.key===todayKey()?' · zatiaľ dnes':''))}
+    // najdlhšia pauza medzi kŕmeniami (pauzy nad 10 h berieme ako nezapísané dáta)
+    let bg: {m:number;e: import('./types.js').Entry}|null=null;const fl=list.filter(e=>e.type==='k');
+    for(let i=1;i<fl.length;i++){const m=Math.round((+parseT(fl[i].t)-+parseT(fl[i-1].t))/60000);if(m<=600&&(!bg||m>bg.m))bg={m,e:fl[i]}}
+    if(bg&&bg.m>=150)add('rg',bg.m,'rg'+bg.m,bg.e.t.slice(0,10),ic('sleep'),'Najdlhšia pauza medzi kŕmeniami: '+Math.floor(bg.m/60)+' h '+(bg.m%60?bg.m%60+' min':''),'do '+bg.e.t.slice(11))
+  }
+  return out.sort((a,b)=>a.d<b.d?1:a.d>b.d?-1:a.id<b.id?-1:1);
+}
+export function nextGoals(): string[] {
+  const st=S.growth.settings||{},rows=growthRows().filter(r=>!isTmp(r)),out: string[]=[];
+  const lw=rows.filter(r=>r.w!=null).slice(-1)[0],ll=rows.filter(r=>r.l!=null).slice(-1)[0];
+  if(lw){const th=Math.floor(lw.w!/500)*500+500;out.push(`${ic('scale')} ${kgTxt(th)} · chýba ${nf(th-lw.w!)} g`)}
+  if(ll){const th=Math.floor(ll.l!/5)*5+5;out.push(`${ic('ruler')} ${th} cm · chýba ${nf(th-ll.l!,1)} cm`)}
+  if(st.birth){const tk=todayKey();const nx=AGE_MS.map(([n,t,u])=>[ageMsDate(st.birth!,n,u),t] as [string,string]).find(x=>x[0]>tk);
+    if(nx){const dd=ageD(nx[0],tk);out.push(`${ic('cake')} ${nx[1]} · o ${dd} ${dd===1?'deň':dd<5?'dni':'dní'}`)}}
+  return out;
+}
+export const MS_GROUPS: [string,string[]][]=[['Naše míľniky',['c']],['Rast',['w','l','b']],['Kŕmenie',['f','rb','rd','rg']],['Vek',['a']]];
+export function msRow(m: MsItem, tk: string): string {const dd=ageD(tk,m.d),fresh=dd>=0&&dd<=7;
+  const c=m.kind==='c',tg=c?`button data-editm="${esc(m.cid)}"`:'div';
+  return`<li><${tg} class="row ms${c&&String(m.cid).startsWith('tmp')?' pending':''}"><span class="ico o" style="background:var(--feed-soft)">${m.e}</span>
+    <span class="rmain"><b>${esc(m.t)}</b>${m.sub?`<small>${esc(m.sub)}</small>`:''}</span>
+    ${fresh?'<span class="pill s">NOVÉ</span>':''}<span class="rtime" style="font-size:14px">${shortDate(m.d)}</span></${c?'button':'div'}></li>`}
+export function renderMs(): void {
+  const ms=milestones(),tk=todayKey(),goals=nextGoals();let h='';
+  if(!ms.length)h=`<div class="card empty"><span class="big">${ic('star')}</span>Prvé míľniky pribudnú po zapísaní meraní a kŕmení.</div>`;
+  else{
+    if(!ms.some(m=>m.kind==='c'))h+=`<button class="card mshint" data-addm="1"><span class="big">${ic('bow')}</span><span><b>Zapíš vlastný míľnik</b><small>napr. prvý úsmev, prvé prevrátenie, prvá kaša…</small></span></button>`;
+    h+=goals.length?`<h2>Ďalšie ciele</h2><div class="goals">${goals.map(g=>`<span class="goal">${g}</span>`).join('')}</div>`:'';
+    for(const [name,kinds] of MS_GROUPS){
+      const g=ms.filter(m=>kinds.includes(m.kind));if(!g.length)continue;
+      const show=g;
+      h+=`<h2>${name}</h2><div class="card"><ul class="list">${show.map(m=>msRow(m,tk)).join('')}</ul></div>`;
+    }
+  }
+  $('p-ms').innerHTML=`<div class="toolbar" style="justify-content:space-between;margin-bottom:2px"><h2 style="margin:6px 2px">Míľniky</h2><button class="btn primary sm" data-addm="1">＋ Pridať míľnik</button></div>${h}`;
+}
+export function announceMs(before: MsItem[]): void {
+  try{
+    const ids=new Set(before.map(m=>m.id)),mx: Record<string,number>={};before.forEach(m=>{if(m.kind==='rb'||m.kind==='rd'||m.kind==='rg')mx[m.kind]=Math.max(mx[m.kind]||-1,m.v)});
+    const nw=milestones().filter(m=>!ids.has(m.id)&&m.kind!=='a'&&m.kind!=='c'&&((m.kind!=='rb'&&m.kind!=='rd'&&m.kind!=='rg')||m.v>(mx[m.kind]===undefined?-1:mx[m.kind])));
+    if(nw.length)toast('Nový míľnik: '+nw.slice(0,2).map(m=>m.t).join(' · '));
+  }catch{ /* oznam nie je dôležitý */ }
+}

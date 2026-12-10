@@ -1,0 +1,127 @@
+import { askSup, deleteCurrent, dlg, logSup, openAdd, openForm, saveForm, setMl, setType } from './form.js';
+import { clearTip, deleteG, gDlg, growthRows, openG, renderGrowth, saveG, selectPoint } from './growth.js';
+import { ic } from './icons.js';
+import { M_ICONS, M_SUG, deleteM, mDlg, openM, pickIcon, renderMs, saveM } from './milestones.js';
+import { render, tickAgo } from './render.js';
+import { S } from './state.js';
+import type { Tab } from './state.js';
+import { drawCharts, drawStatsCharts, renderStats } from './stats.js';
+import { refresh } from './sync.js';
+import { runToastAction } from './toast.js';
+import { all, lastOf, renderHist } from './today.js';
+import type { EntryType, SupKey } from './types.js';
+import { $, CHIPS, cleanTxt, store, todayKey } from './util.js';
+import { askName, showWho } from './who.js';
+
+/* ---------- udalosti ---------- */
+/** Element, na ktorý sa kliklo (null, ak cieľ nie je element). */
+const targetEl = (ev: Event): Element | null => (ev.target instanceof Element ? ev.target : null);
+
+document.addEventListener('click', ev => {
+  const t = targetEl(ev)?.closest<HTMLElement>('[data-tab],[data-add],[data-edit],[data-day],[data-addg],[data-editg],[data-addm],[data-editm],[data-gv],[data-sv],[data-sup],[data-msall],#toastAct,#more');
+  if (!t) return;
+  if (t.id === 'toastAct') { runToastAction(); return; }
+  if (t.dataset.msall) { S.msAll = !S.msAll; renderMs(); }
+  else if (t.dataset.sup) { askSup(t.dataset.sup as SupKey); }
+  else if (t.dataset.tab) { S.tab = t.dataset.tab as Tab; render(); window.scrollTo(0, 0); }
+  else if (t.dataset.add) { openAdd(t.dataset.add as EntryType); }
+  else if (t.dataset.edit) {
+    const e = all().find(x => x.id === t.dataset.edit);
+    if (!e || String(e.id).startsWith('tmp')) return;
+    openForm({ id: e.id, type: e.type, ml: e.ml, sup: e.sup, date: e.t.slice(0, 10), time: e.t.slice(11), note: e.note });
+  }
+  else if (t.dataset.gv) { S.gview = t.dataset.gv as 'w' | 'l'; S.gsel = null; renderGrowth(); }
+  else if (t.dataset.sv) { S.sview = t.dataset.sv as 'k' | 's' | 'd'; renderStats(); }
+  else if (t.dataset.addm) { openM({ d: todayKey() }); }
+  else if (t.dataset.editm) { const m = S.ms.find(x => x.id === t.dataset.editm); if (m) openM(m); }
+  else if (t.dataset.addg) { openG({ d: todayKey() }); }
+  else if (t.dataset.editg) {
+    const r = growthRows().find(x => x.id === t.dataset.editg);
+    if (!r || String(r.id).startsWith('tmp')) return;
+    openG({ id: r.id, d: r.d, w: r.w, l: r.l, note: r.note });
+  }
+  else if (t.dataset.day) { const k = t.dataset.day; if (S.open.has(k)) S.open.delete(k); else S.open.add(k); renderHist(); }
+  else if (t.id === 'more') { S.histCount += 14; renderHist(); }
+});
+
+document.addEventListener('click', ev => {
+  const box = targetEl(ev)?.closest<HTMLElement>('.charts [id^=gc]');
+  const svg = box && box.querySelector('svg');
+  if (box && svg) { // vyberie najbližší bod k miestu klepnutia (body v grafe sú husto vedľa seba)
+    const r = svg.getBoundingClientRect(), x = (ev as MouseEvent).clientX - r.left, y = (ev as MouseEvent).clientY - r.top;
+    let best: SVGElement | null = null, bd = 28;
+    box.querySelectorAll<SVGElement>('.hit').forEach(h => {
+      const d = Math.hypot(+h.getAttribute('cx')! - x, +h.getAttribute('cy')! - y);
+      if (d < bd) { bd = d; best = h; }
+    });
+    if (best) { selectPoint(best); return; }
+  }
+  if (S.gsel && !targetEl(ev)?.closest('.gtip')) clearTip();
+});
+
+document.addEventListener('keydown', ev => {
+  const t = ev.target;
+  if ((ev.key === 'Enter' || ev.key === ' ') && t instanceof SVGElement && t.classList.contains('hit')) { ev.preventDefault(); selectPoint(t); }
+});
+
+document.addEventListener('change', ev => {
+  const t = ev.target as HTMLInputElement | HTMLSelectElement;
+  if (t.id === 'monthSel') { S.month = t.value; renderStats(); }
+  if (t.id === 'chDay' && t.value) { S.chartDay = t.value; drawCharts(); }
+});
+
+$('form').addEventListener('submit', saveForm);
+$('gForm').addEventListener('submit', saveG);
+$('mForm').addEventListener('submit', saveM);
+$('mCancel').onclick = () => mDlg.close();
+$('mDel').onclick = deleteM;
+mDlg.addEventListener('click', ev => { if (ev.target === mDlg) mDlg.close(); });
+$('mIcons').innerHTML = M_ICONS.map(k => `<button type="button" role="radio" aria-checked="false" data-ic="${k}" aria-label="${k}">${ic(k)}</button>`).join('');
+$('mIcons').addEventListener('click', ev => { const b = targetEl(ev)?.closest<HTMLButtonElement>('button'); if (b) pickIcon(b.dataset.ic!); });
+$('mSug').innerHTML = M_SUG.map(([t, k]) => `<button type="button" data-t="${t}" data-k="${k}">${ic(k)}${t}</button>`).join('');
+$('mSug').addEventListener('click', ev => {
+  const b = targetEl(ev)?.closest<HTMLButtonElement>('button');
+  if (b) { $<HTMLInputElement>('mT').value = b.dataset.t!; pickIcon(b.dataset.k!); }
+});
+$('gCancel').onclick = () => gDlg.close();
+$('gDel').onclick = deleteG;
+gDlg.addEventListener('click', ev => { if (ev.target === gDlg) gDlg.close(); });
+$('cancel').onclick = () => dlg.close();
+$('del').onclick = deleteCurrent;
+document.querySelectorAll<HTMLInputElement>('input[name=type]').forEach(r => r.addEventListener('change', () => {
+  setType(r.value as EntryType);
+  if (r.value === 'k' && !$<HTMLInputElement>('ml').value) { const lf = lastOf(all(), 'k'); setMl((lf && lf.ml) || 80); }
+}));
+$('chips').innerHTML = CHIPS.map(v => `<button type="button" data-v="${v}" aria-pressed="false">${v}</button>`).join('');
+$('sups').addEventListener('click', ev => {
+  const b = targetEl(ev)?.closest<HTMLElement>('.sup');
+  if (b) b.setAttribute('aria-pressed', String(b.getAttribute('aria-pressed') !== 'true'));
+});
+$('chips').addEventListener('click', ev => { const b = targetEl(ev)?.closest<HTMLButtonElement>('button'); if (b) setMl(+b.dataset.v!); });
+const mlIn = $<HTMLInputElement>('ml');
+mlIn.addEventListener('input', () => setMl(mlIn.value));
+$('mlMinus').onclick = () => setMl(Math.max(5, (Math.round(+mlIn.value / 5) * 5 || 0) - 5));
+$('mlPlus').onclick = () => setMl(Math.min(500, (Math.round(+mlIn.value / 5) * 5 || 0) + 5));
+dlg.addEventListener('click', ev => { if (ev.target === dlg) dlg.close(); });
+const supDlg = $<HTMLDialogElement>('supDlg');
+$('supCancel').onclick = () => supDlg.close();
+supDlg.addEventListener('click', ev => { if (ev.target === supDlg) supDlg.close(); });
+$('supForm').addEventListener('submit', () => { void logSup(supDlg.dataset.k as SupKey); });
+$('sync').onclick = () => void refresh(true);
+$('who').onclick = askName;
+$('nameCancel').onclick = () => $<HTMLDialogElement>('nameDlg').close();
+$('nameForm').addEventListener('submit', () => {
+  const v = cleanTxt($<HTMLInputElement>('nameIn').value, 30);
+  if (!v) return;
+  S.who = v; store('who', v); showWho();
+});
+window.addEventListener('resize', () => {
+  clearTimeout(window._rz);
+  window._rz = window.setTimeout(() => {
+    if (S.loaded) { if (S.tab === 'stats') drawStatsCharts(); else if (S.tab === 'growth') renderGrowth(); }
+  }, 150);
+});
+document.addEventListener('visibilitychange', () => { if (!document.hidden) { void refresh(); tickAgo(); } });
+setInterval(() => {
+  if (!document.hidden) { tickAgo(); if (!dlg.open && !gDlg.open && !mDlg.open) void refresh(); }
+}, 30000);

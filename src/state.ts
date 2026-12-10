@@ -1,0 +1,47 @@
+import type { AppState, Entry, Growth, GrowthRow, Milestone } from './types.js';
+
+export type Tab = 'today' | 'hist' | 'stats' | 'growth' | 'ms';
+
+export interface AppStore {
+  entries: Entry[];
+  /** lokálne (ešte neodoslané) záznamy – id začína na "tmp" */
+  temps: Entry[];
+  growth: Growth;
+  gtemps: GrowthRow[];
+  ms: Milestone[];
+  mtemps: Milestone[];
+  gview: 'w' | 'l';
+  sview: 'k' | 's' | 'd';
+  medit: string | null;
+  micon: string;
+  gediting: string | null;
+  tab: Tab;
+  me: string;
+  who: string;
+  inflight: number;
+  loaded: boolean;
+  month: string;
+  chartDay: string;
+  open: Set<string>;
+  histCount: number;
+  editing: string | null;
+  supBusy: Set<string>;
+  formType: 'k' | 's' | 'o';
+  tmpN: number;
+  fails?: number;
+  /** vybraný bod v grafe rastu */
+  gsel: { c: string; i: number } | null;
+  /** texty bublín pre body grafov rastu (podľa id kontajnera) */
+  gtips: Record<string, string[]>;
+  /** míľniky: zobraziť všetky */
+  msAll?: boolean;
+}
+
+export const S: AppStore = {
+  entries: [], temps: [], growth: { settings: {}, rows: [] }, gtemps: [], ms: [], mtemps: [],
+  gview: 'w', sview: 'k', medit: null, micon: 'star', gediting: null, tab: 'today', me: '', who: '',
+  inflight: 0, loaded: false, month: '', chartDay: '', open: new Set(), histCount: 14,
+  editing: null, supBusy: new Set(), formType: 'k', tmpN: 0, gsel: null, gtips: {},
+};
+
+export type { AppState };
