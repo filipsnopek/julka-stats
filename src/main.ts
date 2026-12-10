@@ -10,7 +10,7 @@ import { askName, emailName, showWho } from './who.js';
 
 /* ---------- štart ---------- */
 S.who=store('who')||'';showWho();
-document.querySelectorAll<HTMLElement>('[data-ic]').forEach(el => el.insertAdjacentHTML('afterbegin', ic(el.dataset.ic!)));
+document.querySelectorAll<HTMLElement>('[data-ic]').forEach(el => { if (!el.querySelector('.ic')) el.insertAdjacentHTML('afterbegin', ic(el.dataset.ic!)); });
 
 export function boot(): void {
   refresh().then(()=>{
