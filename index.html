@@ -47,6 +47,7 @@ header{position:sticky;top:0;z-index:5;background:color-mix(in srgb,var(--bg) 92
   border-bottom:1px solid var(--line)}
 header .wrap{display:flex;align-items:center;gap:10px;height:54px}
 header h1{font-size:17px;margin:0;flex:1;letter-spacing:-.01em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.whopic{width:20px;height:20px;border-radius:50%;object-fit:cover;display:block;flex:none}
 .chip{border:1px solid var(--line);background:var(--card);border-radius:99px;padding:5px 11px;font-size:13px;color:var(--muted);
   display:inline-flex;align-items:center;gap:6px;min-height:34px}
 .dot{width:8px;height:8px;border-radius:50%;background:#3aa76d}
@@ -553,7 +554,7 @@ header h1 .ic{width:1.25em;height:1.25em;vertical-align:-.3em}
 <header><div class="wrap">
   <h1><span data-ic="bottle"></span> Julkine štatistiky</h1>
   <button class="chip" id="sync" aria-label="Obnoviť údaje"><span class="dot" id="dot"></span><span id="syncTxt">načítavam…</span></button>
-  <button class="chip" id="who" aria-label="Zmeniť meno"><span data-ic="user"></span> <span id="whoTxt">?</span></button>
+  <button class="chip" id="who" aria-label="Zmeniť meno"><span id="whoPic"></span> <span id="whoTxt">?</span></button>
 </div></header>
 
 <main class="wrap" id="app">

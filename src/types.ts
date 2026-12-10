@@ -68,6 +68,8 @@ export interface Session {
   exp: number;
   email?: string;
   name?: string;
+  /** profilová fotka z Google účtu (len na klientovi) */
+  picture?: string;
 }
 
 /** Funkcie, ktoré smie stránka volať na serveri (zoznam v Api.gs → apiFuncs_). */
