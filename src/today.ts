@@ -1,3 +1,4 @@
+import { animateBottle } from './anim.js';
 import { ageD, fmtAge } from './growth.js';
 import { SUPS, ic } from './icons.js';
 import { S } from './state.js';
@@ -135,6 +136,7 @@ export function renderToday(): void {
     ${supBar(t.items)}
     <h2>Dnešné záznamy</h2>
     <div class="card">${t.items.length?`<ul class="list">${t.items.slice().reverse().map(rowHtml).join('')}</ul>`:`<div class="empty"><span class="big">${ic('teddy')}</span>Dnes zatiaľ nič nezapísané.</div>`}</div>`;
+  animateBottle(t.ml,t.ml/ref);
 }
 
 export function daySup(d: DayGroup): string {

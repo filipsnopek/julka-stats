@@ -1,3 +1,4 @@
+import { confetti } from './anim.js';
 import { ageD, dparse, growthRows, nf, shortDate } from './growth.js';
 import { ic } from './icons.js';
 import { render } from './render.js';
@@ -39,7 +40,7 @@ export async function saveM(ev: Event): Promise<void> {
     S.mtemps=S.mtemps.filter(x=>x!==tmp);
     if(st)applyState(st);
     render();
-    if(st)toast('Míľnik uložený: '+title);
+    if(st){toast('Míľnik uložený: '+title);confetti()}
   }
 }
 export async function deleteM(): Promise<void> {
@@ -129,6 +130,6 @@ export function announceMs(before: MsItem[]): void {
   try{
     const ids=new Set(before.map(m=>m.id)),mx: Record<string,number>={};before.forEach(m=>{if(m.kind==='rb'||m.kind==='rd'||m.kind==='rg')mx[m.kind]=Math.max(mx[m.kind]||-1,m.v)});
     const nw=milestones().filter(m=>!ids.has(m.id)&&m.kind!=='a'&&m.kind!=='c'&&((m.kind!=='rb'&&m.kind!=='rd'&&m.kind!=='rg')||m.v>(mx[m.kind]===undefined?-1:mx[m.kind])));
-    if(nw.length)toast('Nový míľnik: '+nw.slice(0,2).map(m=>m.t).join(' · '));
+    if(nw.length){toast('Nový míľnik: '+nw.slice(0,2).map(m=>m.t).join(' · '));confetti()}
   }catch{ /* oznam nie je dôležitý */ }
 }
