@@ -1,3 +1,4 @@
+import { markFresh } from './anim.js';
 import { call } from './api.js';
 import { getSess } from './auth.js';
 import { API } from './config.js';
@@ -16,7 +17,7 @@ export async function refresh(manual?: boolean): Promise<void> {
   if(S.inflight>0)return;
   if(API&&!getSess())return;
   setSync('busy','synchronizujem…');
-  try{applyState(await call<AppState>('getState'));S.fails=0;render(true)}
+  try{const first=!S.loaded;applyState(await call<AppState>('getState'));S.fails=0;if(first)markFresh();render(true)}
   catch(e){
     S.fails=(S.fails||0)+1;setSync('err','offline');
     if(!S.loaded&&S.fails<3){setTimeout(()=>refresh(),2500);return} // pri štarte skúsime ešte raz-dvakrát potichu

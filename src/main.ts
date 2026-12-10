@@ -1,10 +1,11 @@
 import './events.js';
+import { welcome } from './anim.js';
 import { getSess, showLogin } from './auth.js';
 import { ic } from './icons.js';
 import { API } from './config.js';
 import { S } from './state.js';
 import { refresh } from './sync.js';
-import { store } from './util.js';
+import { store, todayKey } from './util.js';
 import { askName, emailName, showWho } from './who.js';
 
 /* ---------- štart ---------- */
@@ -14,6 +15,7 @@ document.querySelectorAll<HTMLElement>('[data-ic]').forEach(el => el.insertAdjac
 export function boot(): void {
   refresh().then(()=>{
     if(!S.who){S.who=emailName();showWho();if(!S.who)askName();else if(!store('who'))askName()}
+    else if(S.loaded&&store('hi')!==todayKey()){store('hi',todayKey());welcome(S.who)}
   });
 }
 if(API&&!getSess())showLogin();else boot();

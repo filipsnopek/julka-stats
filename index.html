@@ -50,7 +50,8 @@ header h1{font-size:17px;margin:0;flex:1;letter-spacing:-.01em;white-space:nowra
 .chip{border:1px solid var(--line);background:var(--card);border-radius:99px;padding:5px 11px;font-size:13px;color:var(--muted);
   display:inline-flex;align-items:center;gap:6px;min-height:34px}
 .dot{width:8px;height:8px;border-radius:50%;background:#3aa76d}
-.dot.busy{background:var(--poop);animation:pulse 1s infinite}
+.dot.busy{width:11px;height:11px;background:transparent;border:2.5px solid var(--poop);border-top-color:transparent;animation:spin .8s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
 .dot.err{background:var(--danger)}
 @keyframes pulse{50%{opacity:.3}}
 
@@ -169,6 +170,13 @@ dialog::backdrop{background:rgba(10,8,5,.5)}
 #toast{position:fixed;left:50%;bottom:calc(92px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:20;background:var(--ink);
   color:var(--bg);padding:11px 16px;border-radius:14px;font-size:14px;max-width:90vw;box-shadow:var(--shadow)}
 #toast[hidden]{display:none}
+#toast:not([hidden]){animation:toastin .55s cubic-bezier(.3,1.7,.5,1)}
+@keyframes toastin{from{transform:translateX(-50%) translateY(40px) scale(.9);opacity:0}}
+.hello{position:fixed;bottom:calc(96px + env(safe-area-inset-bottom));right:12px;z-index:30;display:flex;align-items:center;gap:6px;pointer-events:none}
+.hbear{width:54px;height:54px;transform-origin:50% 90%;animation:wave .7s ease-in-out 3 .35s}
+.hbear .ic{width:100%;height:100%}
+.hbub{background:var(--card);color:var(--ink);font-weight:900;border-radius:16px 16px 4px 16px;padding:8px 12px;box-shadow:0 4px 14px rgba(0,0,0,.18)}
+@keyframes wave{0%,100%{transform:rotate(0)}25%{transform:rotate(-14deg)}75%{transform:rotate(14deg)}}
 .loading{padding:70px 0;text-align:center;color:var(--muted);font-weight:800;font-size:16px}
 .lbot{width:84px;height:84px;margin:0 auto 6px;animation:lbob 1.3s ease-in-out infinite;transform-origin:50% 90%}
 .lbot .ic{width:100%;height:100%}

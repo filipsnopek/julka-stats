@@ -1,3 +1,4 @@
+import { growBars, markFresh } from './anim.js';
 import { askSup, deleteCurrent, dlg, logSup, openAdd, openForm, saveForm, setMl, setType } from './form.js';
 import { clearTip, deleteG, gDlg, growthRows, openG, renderGrowth, saveG, selectPoint } from './growth.js';
 import { ic } from './icons.js';
@@ -23,15 +24,15 @@ document.addEventListener('click', ev => {
   if (t.id === 'toastAct') { runToastAction(); return; }
   if (t.dataset.msall) { S.msAll = !S.msAll; renderMs(); }
   else if (t.dataset.sup) { askSup(t.dataset.sup as SupKey); }
-  else if (t.dataset.tab) { S.tab = t.dataset.tab as Tab; render(); window.scrollTo(0, 0); }
+  else if (t.dataset.tab) { markFresh(); S.tab = t.dataset.tab as Tab; render(); window.scrollTo(0, 0); }
   else if (t.dataset.add) { openAdd(t.dataset.add as EntryType); }
   else if (t.dataset.edit) {
     const e = all().find(x => x.id === t.dataset.edit);
     if (!e || String(e.id).startsWith('tmp')) return;
     openForm({ id: e.id, type: e.type, ml: e.ml, sup: e.sup, date: e.t.slice(0, 10), time: e.t.slice(11), note: e.note });
   }
-  else if (t.dataset.gv) { S.gview = t.dataset.gv as 'w' | 'l'; S.gsel = null; renderGrowth(); }
-  else if (t.dataset.sv) { S.sview = t.dataset.sv as 'k' | 's' | 'd'; renderStats(); }
+  else if (t.dataset.gv) { markFresh(); S.gview = t.dataset.gv as 'w' | 'l'; S.gsel = null; renderGrowth(); }
+  else if (t.dataset.sv) { markFresh(); S.sview = t.dataset.sv as 'k' | 's' | 'd'; renderStats(); }
   else if (t.dataset.addm) { openM({ d: todayKey() }); }
   else if (t.dataset.editm) { const m = S.ms.find(x => x.id === t.dataset.editm); if (m) openM(m); }
   else if (t.dataset.addg) { openG({ d: todayKey() }); }
@@ -66,8 +67,8 @@ document.addEventListener('keydown', ev => {
 
 document.addEventListener('change', ev => {
   const t = ev.target as HTMLInputElement | HTMLSelectElement;
-  if (t.id === 'monthSel') { S.month = t.value; renderStats(); }
-  if (t.id === 'chDay' && t.value) { S.chartDay = t.value; drawCharts(); }
+  if (t.id === 'monthSel') { markFresh(); S.month = t.value; renderStats(); }
+  if (t.id === 'chDay' && t.value) { markFresh(); S.chartDay = t.value; drawCharts(); growBars($('ch3')); }
 });
 
 $('form').addEventListener('submit', saveForm);

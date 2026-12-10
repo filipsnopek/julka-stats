@@ -1,4 +1,5 @@
 /** Drobné animácie (Web Animations API). Pri nastavení „znížený pohyb“ v systéme sa nič nehýbe. */
+import { ic } from './icons.js';
 
 const reduced = (): boolean => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
@@ -73,4 +74,63 @@ export function confetti(): void {
     );
   }
   setTimeout(() => box.remove(), 1700);
+}
+
+/* ---------- animácie pri zmene obrazovky (grafy, čísla, uvítanie) ---------- */
+
+let freshAt = 0;
+/** Zavolá sa pri zmene záložky/pohľadu/mesiaca a pri prvom načítaní: nasledujúce vykreslenie sa oživí. */
+export function markFresh(): void { freshAt = Date.now(); }
+export const isFresh = (): boolean => !reduced() && Date.now() - freshAt < 800;
+
+/** Stĺpce grafov vyrastú zdola. */
+export function growBars(root: HTMLElement): void {
+  root.querySelectorAll<SVGElement>('rect.cfeed, rect.cpoop').forEach((r, i) => {
+    r.style.transformBox = 'fill-box';
+    r.style.transformOrigin = '50% 100%';
+    r.animate([{ transform: 'scaleY(0)' }, { transform: 'scaleY(1)' }],
+      { duration: 600, delay: Math.min(i * 18, 500), easing: 'cubic-bezier(.2,.8,.2,1)', fill: 'backwards' });
+  });
+}
+
+// celý text je číslo + prípadne jedna jednotka (napr. „426 ml“, „3,5“, „1 240 ml“)
+const NUM = /^([−+-]?)(\d+(?:[\s ]\d{3})*)([.,]\d+)?(\s*(?:ml|g|cm|kg|×|%)?)$/;
+
+/** Čísla v kartách sa krátko dopočítajú od nuly. */
+export function countUp(root: HTMLElement): void {
+  root.querySelectorAll<HTMLElement>('.stat b, .bc-main b, .mini b').forEach(el => {
+    if (el.children.length) return;
+    const m = NUM.exec((el.textContent || '').trim());
+    if (!m) return;
+    const dec = m[3] ? m[3].length - 1 : 0, sep = m[3] ? m[3][0] : ',';
+    const target = Number(m[2].replace(/[\s ]/g, '') + (m[3] ? '.' + m[3].slice(1) : ''));
+    if (!isFinite(target) || target === 0) return;
+    const fmt = (v: number) => m[1] + v.toLocaleString('sk-SK', { minimumFractionDigits: dec, maximumFractionDigits: dec }) + m[4];
+    const final = el.textContent!;
+    const t0 = performance.now(), dur = 750;
+    const step = (now: number) => {
+      const k = Math.min(1, (now - t0) / dur), e = 1 - Math.pow(1 - k, 3);
+      el.textContent = k >= 1 ? final : fmt(target * e);
+      if (k < 1) requestAnimationFrame(step);
+    };
+    el.textContent = fmt(0);
+    requestAnimationFrame(step);
+    void sep;
+  });
+}
+
+/** Macko pozdraví pri prvom otvorení v danom dni. */
+export function welcome(name: string): void {
+  if (reduced()) return;
+  const d = document.createElement('div');
+  d.className = 'hello';
+  d.setAttribute('aria-hidden', 'true');
+  d.innerHTML = `<span class="hbear">${ic('teddy')}</span><span class="hbub"></span>`;
+  d.lastElementChild!.textContent = name ? `Ahoj, ${name}!` : 'Ahoj!';
+  document.body.appendChild(d);
+  const a = d.animate(
+    [{ transform: 'translateY(-30px) scale(.8)', opacity: 0 }, { transform: 'none', opacity: 1, offset: 0.12 },
+     { transform: 'none', opacity: 1, offset: 0.85 }, { transform: 'translateY(-20px)', opacity: 0 }],
+    { duration: 3200, easing: 'ease-out' });
+  a.onfinish = () => d.remove();
 }
