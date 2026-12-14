@@ -11,7 +11,7 @@ import { $, cleanTxt, dayKey, esc, parseT, todayKey, uid } from './util.js';
 
 /* vlastný míľnik */
 export const mDlg=$<HTMLDialogElement>('mDlg');
-export const M_ICONS=['smile','laugh','roll','sit','crawl','steps','tooth','spoon','cup','talk','clap','rattle','bath','stroller','sleep','gift','cross','suitcase','star','heart','cake','balloon','trophy','teddy'];
+export const M_ICONS=['smile','laugh','roll','sit','crawl','steps','tooth','spoon','cup','talk','clap','rattle','bath','stroller','sleep','gift','cross','suitcase','star','heart','cake','balloon','trophy','teddy','kruh','more','kvet','stromcek','auto','kniha','nota','vlocka','ruka','dudlik','injekcia','noznice'];
 export const M_SUG: [string,string][]=[['Prvý úsmev','smile'],['Prvý smiech','laugh'],['Prevrátila sa','roll'],['Sedí s oporou','sit'],['Prvé lezenie','crawl'],['Prvé kroky','steps'],['Prvý zúbok','tooth'],['Prvá kaša','spoon'],['Pije z hrnčeka','cup'],['Prvé slovo','talk'],['Prvé tlieskanie','clap'],['Chytila hračku','rattle'],['Prvé kúpanie','bath'],['Prvá prechádzka','stroller'],['Prespala noc','sleep'],['Prvé Vianoce','gift'],['Prvá prehliadka','cross'],['Prvý výlet','suitcase']];
 export function pickIcon(k: string): void {S.micon=k;$('mIcons').querySelectorAll<HTMLButtonElement>('button').forEach(b=>b.setAttribute('aria-checked',String(b.dataset.ic===k)))}
 export function openM(init: Partial<MilestoneInput>): void {
