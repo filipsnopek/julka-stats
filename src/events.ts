@@ -2,7 +2,7 @@ import { growBars, markFresh } from './anim.js';
 import { askSup, deleteCurrent, dlg, logSup, openAdd, openForm, saveForm, setMl, setType } from './form.js';
 import { clearTip, deleteG, gDlg, growthRows, openG, renderGrowth, saveG, selectPoint } from './growth.js';
 import { ic } from './icons.js';
-import { M_ICONS, M_SUG, deleteM, mDlg, openM, pickIcon, renderMs, saveM } from './milestones.js';
+import { M_ICONS, M_ICON_NAME, M_SUG, deleteM, mDlg, openM, pickIcon, renderMs, saveM } from './milestones.js';
 import { render, tickAgo } from './render.js';
 import { S } from './state.js';
 import type { Tab } from './state.js';
@@ -77,7 +77,7 @@ $('mForm').addEventListener('submit', saveM);
 $('mCancel').onclick = () => mDlg.close();
 $('mDel').onclick = deleteM;
 mDlg.addEventListener('click', ev => { if (ev.target === mDlg) mDlg.close(); });
-$('mIcons').innerHTML = M_ICONS.map(k => `<button type="button" role="radio" aria-checked="false" data-ic="${k}" aria-label="${k}">${ic(k)}</button>`).join('');
+$('mIcons').innerHTML = M_ICONS.map(k => `<button type="button" role="radio" aria-checked="false" data-ic="${k}" aria-label="${M_ICON_NAME[k]||k}" title="${M_ICON_NAME[k]||k}">${ic(k)}</button>`).join('');
 $('mIcons').addEventListener('click', ev => { const b = targetEl(ev)?.closest<HTMLButtonElement>('button'); if (b) pickIcon(b.dataset.ic!); });
 $('mSug').innerHTML = M_SUG.map(([t, k]) => `<button type="button" data-t="${t}" data-k="${k}">${ic(k)}${t}</button>`).join('');
 $('mSug').addEventListener('click', ev => {
