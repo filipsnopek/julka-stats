@@ -451,6 +451,11 @@ h2{padding-right:14px}
 .act{box-shadow:0 4px 0 rgba(0,0,0,.14);transition:transform .12s,box-shadow .12s}
 .act:active,.btn:active{transform:translateY(3px);box-shadow:0 1px 0 rgba(0,0,0,.14)}
 .btn.primary{border-radius:99px;box-shadow:0 4px 0 rgba(0,0,0,.16)}
+.btn.busy{position:relative;color:transparent!important;pointer-events:none}
+.btn.busy::after{content:"";position:absolute;left:50%;top:50%;width:20px;height:20px;margin:-10px 0 0 -10px;border-radius:50%;border:3px solid rgba(255,255,255,.45);border-top-color:#fff;animation:btnspin .7s linear infinite}
+.btn:disabled{opacity:.8}
+@keyframes btnspin{to{transform:rotate(360deg)}}
+@media (prefers-color-scheme:dark){.btn.busy::after{border-color:rgba(8,32,47,.35);border-top-color:#08202f}}
 .btn.primary:active{transform:translateY(3px);box-shadow:0 1px 0 rgba(0,0,0,.16)}
 .chips button{border-width:2px}
 .chips button[aria-pressed=true]{transform:scale(1.04)}

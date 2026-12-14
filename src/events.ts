@@ -71,9 +71,26 @@ document.addEventListener('change', ev => {
   if (t.id === 'chDay' && t.value) { markFresh(); S.chartDay = t.value; drawCharts(); growBars($('ch3')); }
 });
 
-$('form').addEventListener('submit', saveForm);
-$('gForm').addEventListener('submit', saveG);
-$('mForm').addEventListener('submit', saveM);
+/** Odosielanie formulára: tlačidlo je počas ukladania neaktívne a točí sa v ňom kolieska (žiadne dvojité záznamy). */
+function guarded(formId: string, fn: (ev: Event) => Promise<void> | void): void {
+  const form = $<HTMLFormElement>(formId), dlgEl = form.closest('dialog');
+  let running = false;
+  form.addEventListener('submit', ev => {
+    if (running) { ev.preventDefault(); return; }
+    const btn = (ev as SubmitEvent).submitter as HTMLButtonElement | null ?? form.querySelector<HTMLButtonElement>('button[type=submit]');
+    running = true; btn?.classList.add('busy'); if (btn) btn.disabled = true;
+    const release = (): void => {
+      if (!running) return;
+      running = false; btn?.classList.remove('busy'); if (btn) btn.disabled = false;
+      dlgEl?.removeEventListener('close', release);
+    };
+    dlgEl?.addEventListener('close', release);   // formulár sa zavrel (zápis ide na pozadí) → uvoľni
+    Promise.resolve(fn(ev)).finally(release);
+  });
+}
+guarded('form', saveForm);
+guarded('gForm', saveG);
+guarded('mForm', saveM);
 $('mCancel').onclick = () => mDlg.close();
 $('mDel').onclick = deleteM;
 mDlg.addEventListener('click', ev => { if (ev.target === mDlg) mDlg.close(); });
