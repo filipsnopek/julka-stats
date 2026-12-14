@@ -14,6 +14,9 @@ export interface Entry {
   who: string;
   note: string;
   sup: SupKey[];
+  /** kto a kedy záznam naposledy upravil (prázdne = nikdy) */
+  editedBy?: string;
+  editedAt?: string;
 }
 
 export interface GrowthRow {

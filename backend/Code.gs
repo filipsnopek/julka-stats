@@ -7,7 +7,7 @@
  */
 
 const SHEET_NAME = 'Záznamy';
-const HEADERS = ['ID', 'Čas', 'Typ', 'ml', 'Kto', 'Poznámka', 'Doplnky'];
+const HEADERS = ['ID', 'Čas', 'Typ', 'ml', 'Kto', 'Poznámka', 'Doplnky', 'Upravil', 'Upravené'];
 // Doplnky podané pri kŕmení: kľúč -> názov v tabuľke
 const SUP = { d: 'Vitamín D', p: 'Probiotiká', s: 'Simetikón' };
 const TYPE_TO_TEXT = { k: 'kŕmenie', s: 'stolica', o: 'doplnok' };
@@ -47,12 +47,14 @@ function setup() {
     sh.setColumnWidth(2, 130);
     sh.setColumnWidth(6, 260);
     sh.setColumnWidth(7, 200);
+    sh.setColumnWidth(8, 110);
+    sh.setColumnWidth(9, 130);
   }
 
   let imported = 0;
   if (sh.getLastRow() <= 1 && typeof HISTORY !== 'undefined') {
     const rows = HISTORY.map(function (r, i) {
-      return ['h' + ('000' + (i + 1)).slice(-4), r[0], TYPE_TO_TEXT[r[1]], r[2] === null ? '' : r[2], 'Excel', '', ''];
+      return ['h' + ('000' + (i + 1)).slice(-4), r[0], TYPE_TO_TEXT[r[1]], r[2] === null ? '' : r[2], 'Excel', '', '', '', ''];
     });
     sh.getRange(2, 1, rows.length, HEADERS.length).setValues(rows);
     imported = rows.length;
@@ -104,6 +106,8 @@ function updateEntry(e) {
     // "Kto" ponechávame pôvodné, mení sa len čas, typ, ml a poznámka
     putRow_(sh, row, 2, [c.t, TYPE_TO_TEXT[c.type], c.ml === null ? '' : c.ml], ['@', '@', '0']);
     putRow_(sh, row, 6, [c.note, supToText_(c.sup)], ['@', '@']);
+    // kto a kedy záznam upravil (pôvodný autor v stĺpci „Kto“ ostáva)
+    putRow_(sh, row, 8, [c.who || '?', timeStr_(new Date())], ['@', '@']);
     ensureHeader_(sh);
     return state_();
   });
@@ -182,7 +186,8 @@ function readAll_() {
     let id = String(r[0] || '').trim();
     if (!id) { id = newId_(); missingId.push([i + 2, id]); }
     const ml = r[3] === '' || r[3] === null ? null : Number(r[3]);
-    out.push({ id: id, t: t, type: type, ml: isNaN(ml) ? null : ml, who: textCell_(r[4]), note: textCell_(r[5]), sup: supFromText_(r[6]) });
+    out.push({ id: id, t: t, type: type, ml: isNaN(ml) ? null : ml, who: textCell_(r[4]), note: textCell_(r[5]), sup: supFromText_(r[6]),
+      editedBy: textCell_(r[7]), editedAt: r[8] === '' || r[8] === null ? '' : timeStr_(r[8]) });
   });
   if (missingId.length) {
     withLock_(function () { missingId.forEach(function (x) { sh.getRange(x[0], 1).setValue(x[1]); }); });
@@ -234,6 +239,7 @@ function supFromText_(v) {
 /** Ak ide o staršiu tabuľku bez stĺpca "Doplnky", doplní hlavičku. */
 function ensureHeader_(sh) {
   if (sh.getRange(1, 7).getValue() === '') sh.getRange(1, 7).setValue('Doplnky').setFontWeight('bold');
+  if (sh.getRange(1, 8).getValue() === '') sh.getRange(1, 8, 1, 2).setValues([['Upravil', 'Upravené']]).setFontWeight('bold');
 }
 
 // ---------------------------------------------------------------- rast bábätka

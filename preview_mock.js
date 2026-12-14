@@ -38,7 +38,7 @@
  const api={
   getState:()=>st(),
   addEntry:e=>{if(!entries.some(x=>x.id===e.id))entries.push(Object.assign({},e,{id:e.id||id()}));return st()},
-  updateEntry:e=>{entries=entries.map(x=>x.id===e.id?Object.assign({},x,{t:e.t,type:e.type,ml:e.ml,note:e.note,sup:e.sup}):x);return st()},
+  updateEntry:e=>{entries=entries.map(x=>x.id===e.id?Object.assign({},x,{t:e.t,type:e.type,ml:e.ml,note:e.note,sup:e.sup,editedBy:e.who||'Mama',editedAt:'2026-12-14 18:20'}):x);return st()},
   deleteEntry:i=>{entries=entries.filter(x=>x.id!==i);return st()},
   addGrowth:g=>{if(!grows.some(x=>x.id===g.id))grows.push(Object.assign({},g,{id:g.id||id()}));return st()},
   updateGrowth:g=>{grows=grows.map(x=>x.id===g.id?Object.assign({},x,g):x);return st()},

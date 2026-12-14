@@ -96,7 +96,7 @@ export async function saveForm(ev: Event): Promise<void> {
   dlg.close();
   if(editId){
     const old=S.entries.find(x=>x.id===editId);
-    S.entries=S.entries.map(x=>x.id===editId?Object.assign({},x,e,{who:x.who}):x);render();
+    S.entries=S.entries.map(x=>x.id===editId?Object.assign({},x,e,{who:x.who,editedBy:e.who,editedAt:todayKey()+' '+nowTime()}):x);render();
     const st=await mutate('updateEntry',Object.assign({id:editId},e),()=>{if(old)S.entries=S.entries.map(x=>x.id===editId?old:x);render();reopen()});
     if(st){applyState(st);render();announceMs(msBefore)}
   }else{

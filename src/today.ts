@@ -41,14 +41,23 @@ export function supBar(items: Entry[]): string {
     const st=g.length?`✓ ${g[g.length-1].t.slice(11)}${g.length>1?' · '+g.length+'×':''}`:'ešte nie';
     return`<button type="button" class="sc${g.length?' on':''}" data-sup="${x.k}" aria-label="Zapísať ${esc(x.n)} teraz${g.length?' (dnes '+g.length+'×)':''}"><span class="sp" aria-hidden="true">＋</span><b><span class="se">${x.e}</span>${x.n}</b><small>${st}</small></button>`}).join('')}</div>`;
 }
+const PEN='<svg class="pen" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20l1-4L16.500 4.500a2 2 0 0 1 3 3L8 19z" fill="none" stroke="currentColor" stroke-width="2.200" stroke-linejoin="round"/></svg>';
+/** Malá značka „upravil …“ (kto a kedy). */
+function editedTag(e: Entry): string {
+  if(!e.editedAt&&!e.editedBy)return'';
+  const d=(e.editedAt||'').slice(0,10),same=d===todayKey();
+  const when=e.editedAt?(same?e.editedAt.slice(11):d.slice(8)+'. '+d.slice(5,7)+'. '+e.editedAt.slice(11)):'';
+  const txt=[e.editedBy&&e.editedBy!==e.who?e.editedBy:'',when].filter(Boolean).join(' · ')||e.editedBy||'';
+  return`<span class="edt" title="Upravil: ${esc([e.editedBy,when].filter(Boolean).join(', '))}">${PEN}${esc(txt)}</span>`;
+}
 export function rowHtml(e: Entry): string {
-  const meta=[e.who,e.note].filter(Boolean).map(esc).join(' · ');
+  const meta=[esc(e.who),esc(e.note)].filter(Boolean).join(' · ')+(e.editedAt||e.editedBy?(e.who||e.note?' · ':'')+editedTag(e):'');
   const pend=String(e.id).startsWith('tmp')?' pending':'';
   if(e.type==='o'){
     const l=supsOf(e);
     return `<li><button class="row${pend}" data-edit="${esc(e.id)}">
     <span class="ico o">${l.map(x=>x.e).join('')||ic('pill')}</span>
-    <span class="rmain"><b>${esc(l.map(x=>x.n).join(', ')||'Doplnok')}</b><small>${[ 'doplnok mimo kŕmenia',e.who,e.note].filter(Boolean).map(esc).join(' · ')}</small></span>
+    <span class="rmain"><b>${esc(l.map(x=>x.n).join(', ')||'Doplnok')}</b><small>${[ 'doplnok mimo kŕmenia',esc(e.who),esc(e.note)].filter(Boolean).join(' · ')}${e.editedAt||e.editedBy?' · '+editedTag(e):''}</small></span>
     <span class="rtime">${e.t.slice(11)}</span></button></li>`;
   }
   return `<li><button class="row${pend}" data-edit="${esc(e.id)}">
