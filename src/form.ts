@@ -2,7 +2,8 @@ import { SUPS } from './icons.js';
 import { announceMs, milestones } from './milestones.js';
 import { render } from './render.js';
 import { S } from './state.js';
-import type { Entry, EntryInput, EntryType, SupKey } from './types.js';
+import type { AppState, Entry, EntryInput, EntryType, SupKey } from './types.js';
+import { call } from './api.js';
 import { applyState, mutate, refresh } from './sync.js';
 import { toast } from './toast.js';
 import { all, lastOf } from './today.js';
@@ -57,10 +58,32 @@ export function readForm(): EntryInput {
   }else e.sup=[];
   return e;
 }
+/* ---------- ochrana pred duplicitou (napr. zapísal aj druhý rodič) ---------- */
+const DUP_MIN: Record<string, number> = { k: 20, s: 15 };
+const minOf=(t: string)=>Math.round(+new Date(t.replace(' ','T'))/6e4);
+function findDup(e: EntryInput): Entry | undefined {
+  const lim=DUP_MIN[e.type];if(!lim)return undefined;
+  return S.entries.find(x=>x.type===e.type&&Math.abs(minOf(x.t)-minOf(e.t))<=lim);
+}
+function confirmDup(d: Entry, e: EntryInput): Promise<boolean> {
+  return new Promise(res=>{
+    const box=$<HTMLDialogElement>('dupDlg'),what=d.type==='k'?'kŕmenie':'stolicu';
+    $('dupTxt').textContent=`Už je zapísané ${what} o ${d.t.slice(11)}${d.type==='k'&&d.ml?' ('+d.ml+' ml)':''}${d.who?' · '+d.who:''}. Teraz zapisuješ ${what} o ${e.t.slice(11)}. Je to to isté?`;
+    let done=false;const fin=(v: boolean)=>{if(done)return;done=true;box.close();res(v)};
+    $('dupBack').onclick=()=>fin(false);$('dupGo').onclick=()=>fin(true);
+    box.oncancel=()=>{done=true;res(false)};
+    box.showModal();
+  });
+}
 export async function saveForm(ev: Event): Promise<void> {
   ev.preventDefault();
   let e: EntryInput;try{e=readForm()}catch(x){$('formErr').textContent=errMsg(x);return}
   const editId=S.editing,msBefore=milestones();
+  if(!editId&&DUP_MIN[e.type]){
+    try{applyState(await call<AppState>('getState'))}catch{/* bez čerstvých dát skontrolujeme to, čo máme */}
+    const d=findDup(e);
+    if(d&&!(await confirmDup(d,e)))return; // formulár ostáva otvorený na úpravu
+  }
   const reopen=()=>openForm({id:editId,type:e.type,ml:e.ml,sup:e.sup,date:e.t.slice(0,10),time:e.t.slice(11),note:e.note});
   dlg.close();
   if(editId){
