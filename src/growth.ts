@@ -21,6 +21,22 @@ export const ageD=(k: string,b: string): number=>Math.round((+dparse(k)-+dparse(
 export const nf=(n: number|string,d?: number): string=>Number(n).toLocaleString('sk-SK',{minimumFractionDigits:d||0,maximumFractionDigits:d||0});
 export const shortDate=(k: string): string=>(+k.slice(8))+'. '+(+k.slice(5,7))+'.';
 export function fmtAge(d: number): string {const w=Math.floor(d/7),r=d%7;return w+' týž.'+(r?' '+r+' d':'')}
+/** Percentil z WHO P15/P50/P85 (normálna aproximácia). */
+export function pctOf(v: number, i: number, age: number): number {
+  const p15=whoAt(age,i),p50=whoAt(age,i+1),p85=whoAt(age,i+2),sd=(p85-p15)/2.0728;
+  const z=(v-p50)/sd,t=1/(1+.2316419*Math.abs(z)),d=.3989423*Math.exp(-z*z/2);
+  const p=d*t*(.3193815+t*(-.3565638+t*(1.781478+t*(-1.821256+t*1.330274))));
+  return Math.round((z>0?1-p:p)*100);
+}
+/** Pás: pásmo WHO a hlava medvedíka na mieste nameranej hodnoty. */
+export function growthBar(v: number, i: number, age: number): string {
+  const pc=Math.max(1,Math.min(99,pctOf(v,i,age)));
+  const pos=Math.max(5,Math.min(95,pc));
+  const zone=pc<15?['pod priemerom','lo']:pc>85?['nad priemerom','hi']:['v norme','ok'];
+  return`<div class="gbar" role="img" aria-label="Percentil P${pc}, ${zone[0]}"><span class="gpct" style="left:${pos}%">P${pc}</span><span class="gmid"></span><span class="gbear" style="left:${pos}%">${ic('teddy')}</span></div>
+    <div class="gscale"><span>málo</span><span>priemer</span><span>veľa</span></div>
+    <span class="gpill ${zone[1]}">${zone[0]}</span>`;
+}
 export function posLabel(v: number, i: number, age: number): string {
   const a=whoAt(age,i),b=whoAt(age,i+1),c=whoAt(age,i+2);
   return v<a?'pod P15':v<b?'P15 – P50':v<c?'P50 – P85':'nad P85';
@@ -66,59 +82,6 @@ export function growthChart(o: GrowthChartOpts): string {
   if(lp){const end=X(lp.x)>W-60;s+=`<text class="val" x="${X(lp.x)+(end?4:0)}" y="${Y(lp.y)-10}" text-anchor="${end?'end':'middle'}">${esc(o.fmt(lp.y))}</text>`}
   return s+'</svg>';
 }
-export function sceneDecor(): string {
-  return`<g opacity=".9"><path d="M22 34a9 9 0 0 1 .8-17.900A12 12 0 0 1 46 14a9.500 9.500 0 0 1 9 10 8 8 0 0 1-2 10z" fill="var(--feed-soft)"/>
-    <path d="M296 40a7 7 0 0 1-.6-14A10 10 0 0 1 314 24a7 7 0 0 1 4 16z" fill="var(--feed-soft)"/>
-    <path d="m318 8 1.600 3.400 3.400 1.600-3.400 1.600L318 18l-1.600-3.400-3.400-1.600 3.400-1.600z" fill="#ffc83d"/>
-    <path d="m12 62 1.200 2.600 2.600 1.200-2.600 1.200L12 69.600l-1.200-2.600-2.600-1.200 2.600-1.200z" fill="#ff8fb1"/></g>`}
-export function weightScene(w: number, age: number): string {
-  // váha: modrý oblúk = hmotnosť, šedé pásmo na okraji = WHO P15–P85, čiarka = P50, ružová ručička ukazuje aktuálnu hodnotu
-  const p15=whoAt(age,1),p50=whoAt(age,2),p85=whoAt(age,3);
-  const lo=Math.floor(p15*.75/100)*100,hi=Math.ceil(p85*1.2/100)*100;
-  const cx=170,cy=104,r=34,R=43,A0=150,SPAN=240;
-  const fr=(v: number)=>Math.max(0,Math.min(1,(v-lo)/(hi-lo)));
-  const pt=(f: number,rr: number): [number,number]=>{const t=(A0+SPAN*f)*Math.PI/180;return[cx+rr*Math.cos(t),cy+rr*Math.sin(t)]};
-  const arc=(f1: number,f2: number,rr: number)=>{const[x1,y1]=pt(f1,rr),[x2,y2]=pt(f2,rr);return`M${x1.toFixed(1)} ${y1.toFixed(1)}A${rr} ${rr} 0 ${(f2-f1)*SPAN>180?1:0} 1 ${x2.toFixed(1)} ${y2.toFixed(1)}`};
-  const f=Math.max(fr(w),.004),[nx,ny]=pt(f,r-3),[t1x,t1y]=pt(fr(p50),R-4),[t2x,t2y]=pt(fr(p50),R+4);
-  const sweep=-(SPAN*f);
-  return`<svg class="gscene" viewBox="0 0 340 190" aria-hidden="true">${sceneDecor()}
-    <g><circle cx="244" cy="42" r="19" fill="#d89a5c"/><circle cx="229" cy="27" r="7.500" fill="#c8844a"/><circle cx="259" cy="27" r="7.500" fill="#c8844a"/><circle cx="229" cy="27" r="3.500" fill="#f3cf9a"/><circle cx="259" cy="27" r="3.500" fill="#f3cf9a"/>
-      <circle cx="238" cy="42" r="2" fill="#3a2f4a"/><circle cx="251" cy="42" r="2" fill="#3a2f4a"/><ellipse cx="244.500" cy="49" rx="3" ry="2.200" fill="#3a2f4a"/><path d="M231 62l-8 6 12 2zM257 62l8 6-12 2z" fill="#ff7fa6"/></g>
-    <rect x="60" y="56" width="220" height="118" rx="34" fill="#b8a4f5"/>
-    <path d="M60 148h220v6a20 20 0 0 1-20 20H80a20 20 0 0 1-20-20z" fill="#8e78e0"/>
-    <rect x="72" y="62" width="196" height="8" rx="4" fill="#d4c8fb"/>
-    <ellipse cx="94" cy="178" rx="16" ry="5" fill="#6d59c4"/><ellipse cx="246" cy="178" rx="16" ry="5" fill="#6d59c4"/>
-    <circle cx="${cx}" cy="${cy}" r="55" fill="var(--card)" stroke="#8e78e0" stroke-width="4"/>
-    <path d="${arc(0,1,r)}" fill="none" stroke="var(--feed-soft)" stroke-width="9" stroke-linecap="round"/>
-    <path d="${arc(fr(p15),fr(p85),R)}" fill="none" stroke="var(--muted)" stroke-opacity=".4" stroke-width="3.500"/>
-    <path d="${arc(0,f,r)}" fill="none" stroke="var(--feed)" stroke-width="9" stroke-linecap="round"/>
-    <line x1="${t1x.toFixed(1)}" y1="${t1y.toFixed(1)}" x2="${t2x.toFixed(1)}" y2="${t2y.toFixed(1)}" stroke="var(--muted)" stroke-width="1.800"/>
-    <g class="needle" style="transform-origin:${cx}px ${cy}px;--from:${sweep.toFixed(0)}deg"><line x1="${cx}" y1="${cy}" x2="${nx.toFixed(1)}" y2="${ny.toFixed(1)}" stroke="#ff7fa6" stroke-width="4" stroke-linecap="round"/></g>
-    <circle cx="${cx}" cy="${cy}" r="6" fill="#ff7fa6"/><circle cx="${cx}" cy="${cy}" r="2.200" fill="var(--card)"/>
-    <text x="${cx}" y="${cy+30}" text-anchor="middle" style="font-size:17px;font-weight:900;fill:var(--ink)">${nf(w)}</text>
-    <text x="${cx}" y="${cy+42}" text-anchor="middle" style="font-size:10px;fill:var(--muted);font-weight:800">gramov</text></svg>`;
-}
-export function lengthScene(l: number, age: number): string {
-  // dĺžka: macko leží na meracej podložke, ružová zarážka je pri nameranej dĺžke; žltý meter dole má šedé pásmo WHO P15–P85 a čiarku P50
-  const a=whoAt(age,4),b=whoAt(age,5),c=whoAt(age,6);
-  const lo=Math.floor((a-4)/5)*5,hi=Math.ceil((c+4)/5)*5,x0=28,x1=312;
-  const xv=(v: number)=>x0+(x1-x0)*Math.max(0,Math.min(1,(v-lo)/(hi-lo)));
-  const hx=Math.max(48,Math.min(300,xv(l)));
-  let ticks='';for(let v=lo;v<=hi;v++){const big=v%5===0,x=xv(v);ticks+=`<line x1="${x}" x2="${x}" y1="${big?112:112}" y2="${big?134:124}" stroke="#b37a10" stroke-width="${big?1.800:1.100}" stroke-linecap="round" opacity=".8"/>`;if(big)ticks+=`<text x="${x}" y="151" text-anchor="middle" style="font-size:10.5px;font-weight:800;fill:#8a5a05">${v}</text>`}
-  return`<svg class="gscene" viewBox="0 0 340 170" aria-hidden="true">${sceneDecor()}
-    <rect x="8" y="50" width="324" height="50" rx="18" fill="#fff0c7" stroke="#f1c36a" stroke-width="2.500"/>
-    <rect x="14" y="56" width="${Math.max(8,hx-14)}" height="38" rx="14" fill="#ffc2d4"/>
-    <g class="bearhead"><circle cx="${hx-13}" cy="66" r="7.500" fill="#c8844a"/><circle cx="${hx+13}" cy="66" r="7.500" fill="#c8844a"/><circle cx="${hx-13}" cy="66" r="3.500" fill="#f3cf9a"/><circle cx="${hx+13}" cy="66" r="3.500" fill="#f3cf9a"/>
-      <circle cx="${hx}" cy="76" r="21" fill="#d89a5c"/><ellipse cx="${hx}" cy="83" rx="9.500" ry="7.500" fill="#f3cf9a"/>
-      <circle cx="${hx-8}" cy="73" r="2.200" fill="#3a2f4a"/><circle cx="${hx+8}" cy="73" r="2.200" fill="#3a2f4a"/><ellipse cx="${hx}" cy="80" rx="3.200" ry="2.400" fill="#3a2f4a"/>
-      <path d="M${hx-3.500} 85q3.500 3 7 0" fill="none" stroke="#3a2f4a" stroke-width="1.400" stroke-linecap="round"/></g>
-    <g><rect x="${Math.max(30,Math.min(310,hx+3.5))-34}" y="14" width="68" height="24" rx="12" fill="#ff7fa6"/><path d="M${Math.max(30,Math.min(310,hx+3.5))-6} 37l6 7 6-7z" fill="#ff7fa6"/>
-      <text x="${Math.max(30,Math.min(310,hx+3.5))}" y="31" text-anchor="middle" style="font-size:14px;font-weight:900;fill:#fff">${nf(l,1)} cm</text></g>
-    <rect x="${x0-6}" y="106" width="${x1-x0+12}" height="52" rx="12" fill="#ffd166" stroke="#e0a526" stroke-width="2"/>
-    <rect x="${xv(a)}" y="106" width="${xv(c)-xv(a)}" height="8" fill="#7a4f00" opacity=".28"/>
-    <line x1="${xv(b)}" x2="${xv(b)}" y1="106" y2="118" stroke="#7a4f00" stroke-width="2.200" opacity=".7"/>
-    ${ticks}</svg>`;
-}
 export function viewSw(attr: string, opts: [string,string,string][], cur: string): string {
   return`<div class="vsw" role="tablist">${opts.map(([k,l,i])=>`<button type="button" role="tab" ${attr}="${k}" aria-selected="${cur===k}">${ic(i)}<span>${l}</span></button>`).join('')}</div>`}
 export function renderGrowth(): void {
@@ -132,8 +95,7 @@ export function renderGrowth(): void {
   if(hasBirth){
     const age=Math.max(0,ageD(tk,st.birth!));
     const cur=isW?lw:ll;
-    const pos=cur?posLabel((isW?cur.w:cur.l)!,isW?1:4,ageD(cur.d,st.birth!)):'';
-    head=`<div class="card ghead"><div><b>${esc(name)}</b><span>${fmtAge(age)} (${nf(age/30.4375,1)} mes.)</span></div>${cur?`<div class="gpos"><small>${isW?'Hmotnosť':'Dĺžka'} pri poslednom meraní</small><b>${pos}</b><small>podľa WHO (dievčatá)</small></div>`:''}</div>`;
+    head=`<div class="card ghead"><div><b>${esc(name)}</b><span>${fmtAge(age)} (${nf(age/30.4375,1)} mes.)</span></div></div>`;
   }else{
     head=`<div class="card empty">Doplň dátum narodenia a pôrodné miery v hárku „Nastavenia“ v tabuľke (alebo spusti funkciu <b>setup</b>), potom sa zobrazia grafy a súhrn.</div>`;
   }
@@ -149,9 +111,11 @@ export function renderGrowth(): void {
       if(isW){const wk=age/7,avg=gain!=null&&wk>0?gain/wk:null;c2=avg!=null?sg(avg)+' g':'–';c2s=avg!=null?'~ '+nf(Math.abs(avg)/7)+' g / deň':'&nbsp;'}
       else{const mo=age/30.4375,avg=gain!=null&&mo>0?gain/mo:null;c2=avg!=null?sg(avg,1)+' cm':'–';c2s=avg!=null?'v priemere za mesiac':'&nbsp;'}
       const dd=prev?ageD(cur.d,prev.d):0;
-      stats=`<div class="card gview" style="margin-top:10px">
-        <div class="gcol">${isW?weightScene(cur.w!,age):lengthScene(cur.l!,age)}<small>Aktuálna ${isW?'hmotnosť':'dĺžka'} · ${shortDate(cur.d)}</small></div>
-        <p class="gnote">Šedé pásmo = odporúčaný rozsah WHO (P15–P85) pre vek pri meraní, čiarka = P50</p></div>
+      stats=`<div class="card gnow" style="margin-top:10px">
+        <small>Aktuálna ${isW?'hmotnosť':'dĺžka'} · ${shortDate(cur.d)}</small>
+        <div class="gbig">${isW?nf(cur.w!/1000,2):nf(cur.l!,1)}<i>${isW?'kg':'cm'}</i></div>
+        ${growthBar(cur[key]!,isW?1:4,age)}
+        <p class="gnote">Zelené pásmo = rozsah WHO (P15–P85), čiarka = priemer (P50)</p></div>
         <div class="goals" style="margin:10px 0 0"><span class="goal">${ic(isW?'scale':'ruler')} ${isW?kgTxt(goal):goal+' cm'} · chýba ${nf(goal-cur[key]!,dec)}${unit}</span></div>
         <div class="grid5 gstats" style="margin-top:10px">
         <div class="card stat"><small>${isW?'Prírastok váhy':'Rast dĺžky'}</small><b>${gain!=null?sg(gain,dec)+unit:'–'}</b><span>${gain!=null&&base?sg(gain/base*100,1)+' % od pôrodu':'&nbsp;'}</span></div>
