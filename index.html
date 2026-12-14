@@ -363,6 +363,13 @@ nav button{font-size:11.5px}
 .grid5.gstats .stat:first-child{grid-column:auto}
 #p-growth .rmain small{white-space:normal}
 /* vizuál váhy a dĺžky */
+.dsub{color:var(--muted);font-size:14px;margin:0 0 12px}
+.dcmp{display:grid;grid-template-columns:1fr 1fr;gap:8px;position:relative}
+.dbox{border-radius:16px;padding:12px;border:2px solid var(--line);background:var(--bg)}.dbox.new{border-color:var(--feed);background:rgba(74,144,217,.09)}
+.dbox small{display:block;color:var(--muted);font-size:11.5px;text-transform:uppercase;letter-spacing:.05em;font-weight:700}
+.dbox b{display:block;font-size:26px;line-height:1.15;margin-top:2px}.dbox span{color:var(--muted);font-size:13.5px}
+.deq{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:30px;height:30px;border-radius:50%;background:#e8a13a;color:#fff;display:grid;place-items:center;font-weight:800}
+.dbtns{display:grid;gap:8px;margin-top:14px}
 .gnow{padding:14px 16px 16px}.gnow>small{color:var(--muted);font-size:12.5px;font-weight:700}
 .gbig{font-size:38px;font-weight:800;line-height:1.1;margin:2px 0 0}.gbig i{font-size:17px;font-style:normal;font-weight:700;color:var(--muted);margin-left:4px}
 .gbar{position:relative;height:16px;border-radius:99px;margin:34px 2px 4px;background:linear-gradient(90deg,rgba(232,161,58,.35) 0 3%,rgba(232,161,58,.18) 3% 15%,rgba(58,165,107,.38) 15% 85%,rgba(232,161,58,.18) 85% 97%,rgba(232,161,58,.35) 97%)}
@@ -649,9 +656,10 @@ header h1 .ic{width:1.25em;height:1.25em;vertical-align:-.3em}
 
 <!-- meno -->
 <dialog id="dupDlg" aria-labelledby="dupTitle"><div class="sheet">
-  <h3 id="dupTitle">Možný duplikát</h3>
-  <p id="dupTxt" style="margin:0 0 14px;font-size:16.5px"></p>
-  <div class="actions2"><button type="button" class="btn" id="dupBack">Späť na úpravu</button><button type="button" class="btn primary" id="dupGo">Zapísať aj tak</button></div>
+  <h3 id="dupTitle">Toto už niekto zapísal?</h3>
+  <p class="dsub" id="dupSub"></p>
+  <div class="dcmp"><div class="dbox"><small id="dupOldW"></small><b id="dupOldT"></b><span id="dupOldM"></span></div><div class="dbox new"><small>Ty teraz</small><b id="dupNewT"></b><span id="dupNewM"></span></div><div class="deq" aria-hidden="true">≈</div></div>
+  <div class="dbtns"><button type="button" class="btn primary" id="dupSame">Je to to isté – nezapisovať</button><button type="button" class="btn" id="dupAdd">Je to ďalšie – zapísať</button></div>
 </div></dialog>
 
 <dialog id="supDlg" aria-labelledby="supTitle"><form class="sheet" id="supForm" method="dialog">

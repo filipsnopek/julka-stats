@@ -65,13 +65,17 @@ function findDup(e: EntryInput): Entry | undefined {
   const lim=DUP_MIN[e.type];if(!lim)return undefined;
   return S.entries.find(x=>x.type===e.type&&Math.abs(minOf(x.t)-minOf(e.t))<=lim);
 }
-function confirmDup(d: Entry, e: EntryInput): Promise<boolean> {
+function confirmDup(d: Entry, e: EntryInput): Promise<'same' | 'add' | null> {
   return new Promise(res=>{
-    const box=$<HTMLDialogElement>('dupDlg'),what=d.type==='k'?'kŕmenie':'stolicu';
-    $('dupTxt').textContent=`Už je zapísané ${what} o ${d.t.slice(11)}${d.type==='k'&&d.ml?' ('+d.ml+' ml)':''}${d.who?' · '+d.who:''}. Teraz zapisuješ ${what} o ${e.t.slice(11)}. Je to to isté?`;
-    let done=false;const fin=(v: boolean)=>{if(done)return;done=true;box.close();res(v)};
-    $('dupBack').onclick=()=>fin(false);$('dupGo').onclick=()=>fin(true);
-    box.oncancel=()=>{done=true;res(false)};
+    const box=$<HTMLDialogElement>('dupDlg'),k=d.type==='k';
+    const diff=Math.abs(minOf(d.t)-minOf(e.t));
+    $('dupSub').textContent=`${k?'Kŕmenie':'Stolica'} – rozdiel je ${diff===0?'0 minút':diff+(diff===1?' minúta':diff<5?' minúty':' minút')}.`;
+    $('dupOldW').textContent='Už zapísané'+(d.who?' · '+d.who:'');
+    $('dupOldT').textContent=d.t.slice(11);$('dupOldM').textContent=k&&d.ml?d.ml+' ml':'\u00a0';
+    $('dupNewT').textContent=e.t.slice(11);$('dupNewM').textContent=k&&e.ml?e.ml+' ml':'\u00a0';
+    let done=false;const fin=(v: 'same' | 'add' | null)=>{if(done)return;done=true;if(box.open)box.close();res(v)};
+    $('dupSame').onclick=()=>fin('same');$('dupAdd').onclick=()=>fin('add');
+    box.oncancel=()=>fin(null);
     box.showModal();
   });
 }
@@ -82,7 +86,11 @@ export async function saveForm(ev: Event): Promise<void> {
   if(!editId&&DUP_MIN[e.type]){
     try{applyState(await call<AppState>('getState'))}catch{/* bez čerstvých dát skontrolujeme to, čo máme */}
     const d=findDup(e);
-    if(d&&!(await confirmDup(d,e)))return; // formulár ostáva otvorený na úpravu
+    if(d){
+      const r=await confirmDup(d,e);
+      if(r===null)return; // Esc: formulár ostáva otvorený na úpravu
+      if(r==='same'){dlg.close();toast('Nezapísané – záznam už existuje');return}
+    }
   }
   const reopen=()=>openForm({id:editId,type:e.type,ml:e.ml,sup:e.sup,date:e.t.slice(0,10),time:e.t.slice(11),note:e.note});
   dlg.close();
