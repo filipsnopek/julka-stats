@@ -19,7 +19,11 @@ const MS_SHEET = 'Míľniky';
 const MS_HEADERS = ['ID', 'Dátum', 'Ikona', 'Názov', 'Poznámka'];
 const MS_ICONS = ['smile', 'laugh', 'roll', 'sit', 'crawl', 'steps', 'tooth', 'spoon', 'cup', 'talk', 'clap', 'rattle', 'bath',
   'stroller', 'sleep', 'gift', 'cross', 'suitcase', 'star', 'heart', 'cake', 'balloon', 'trophy', 'teddy',
-  'bow', 'sun', 'moon', 'milk', 'bottle', 'cloud'];
+  'bow', 'sun', 'moon', 'milk', 'bottle', 'cloud',
+  'kruh', 'more', 'kvet', 'stromcek', 'auto', 'kniha', 'nota', 'vlocka', 'ruka', 'dudlik', 'injekcia', 'noznice'];
+// nové ikony míľnikov (obrázky v priečinku ms/): g_<názov>
+const MS_ICON_RE = /^g_[a-z0-9]{2,20}$/;
+function msIconOk_(v) { v = String(v); return MS_ICONS.indexOf(v) >= 0 || MS_ICON_RE.test(v); }
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 const TIME_RE = /^\d{4}-\d{2}-\d{2} \d{2}:\d{2}$/;
 
@@ -408,7 +412,7 @@ function readMs_() {
       const id = String(r[0] || '').trim();
       const title = textCell_(r[3]);
       if (!id || !DATE_RE.test(d) || !title) return;
-      const icon = MS_ICONS.indexOf(String(r[2])) >= 0 ? String(r[2]) : 'star';
+      const icon = msIconOk_(r[2]) ? String(r[2]) : 'star';
       out.push({ id: id, d: d, icon: icon, title: title, note: textCell_(r[4]) });
     });
   }
@@ -419,7 +423,7 @@ function cleanMs_(m) {
   if (!m || !DATE_RE.test(String(m.d))) throw new Error('Neplatný dátum.');
   const title = cleanText_(m.title, 60);
   if (!title) throw new Error('Napíš názov míľnika.');
-  const icon = MS_ICONS.indexOf(String(m.icon)) >= 0 ? String(m.icon) : 'star';
+  const icon = msIconOk_(m.icon) ? String(m.icon) : 'star';
   return { d: String(m.d), icon: icon, title: title, note: cleanText_(m.note, 200) };
 }
 
