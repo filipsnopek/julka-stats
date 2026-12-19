@@ -12,15 +12,15 @@ import { $, cleanTxt, dayKey, esc, parseT, todayKey, uid } from './util.js';
 
 /* vlastný míľnik */
 export const mDlg=$<HTMLDialogElement>('mDlg');
-export const M_ICONS=['smile','laugh','roll','sit','crawl','steps','tooth','spoon','cup','talk','clap','rattle','bath','stroller','sleep','gift','cross','suitcase','star','heart','cake','balloon','trophy','teddy','kruh','more','kvet','stromcek','auto','kniha','nota','vlocka','ruka','dudlik','injekcia','noznice'];
-export const M_ICON_NAME: Record<string,string>={smile:'Úsmev',laugh:'Smiech',roll:'Prevrátenie',sit:'Sedenie',crawl:'Lezenie',steps:'Prvé kroky',tooth:'Zúbok',spoon:'Kaša, lyžička',cup:'Hrnček',talk:'Prvé slovo',clap:'Tlieskanie',rattle:'Hrkálka',bath:'Kúpeľ',stroller:'Kočík, prechádzka',sleep:'Spánok',gift:'Darček',cross:'Lekár, kontrola',suitcase:'Cesta, výlet',star:'Hviezda',heart:'Srdce',cake:'Narodeniny',balloon:'Balón, oslava',trophy:'Pohár, úspech',teddy:'Medvedík',kruh:'Plávanie',more:'More, voda',kvet:'Kvet, príroda',stromcek:'Vianoce',auto:'Jazda autom',kniha:'Kniha, čítanie',nota:'Hudba, spev',vlocka:'Sneh, zima',ruka:'Uchopenie, ruka',dudlik:'Dudlík',injekcia:'Očkovanie',noznice:'Strih vlasov'};
-export const M_SUG: [string,string][]=[['Prvý úsmev','smile'],['Prvý smiech','laugh'],['Prevrátila sa','roll'],['Sedí s oporou','sit'],['Prvé lezenie','crawl'],['Prvé kroky','steps'],['Prvý zúbok','tooth'],['Prvá kaša','spoon'],['Pije z hrnčeka','cup'],['Prvé slovo','talk'],['Prvé tlieskanie','clap'],['Chytila hračku','rattle'],['Prvé kúpanie','bath'],['Prvá prechádzka','stroller'],['Prespala noc','sleep'],['Prvé Vianoce','gift'],['Prvá prehliadka','cross'],['Prvý výlet','suitcase']];
+export const M_ICONS=['g_podavanie','g_vstavanie','g_ukazovanie','g_nie','g_objatie','g_hrncek','g_lyzicka','g_kaluze','g_klobucik','g_lodka','g_otacanie','g_sedenie','g_lezenie','g_kroky','g_zubok','g_kasa','g_slovo','g_tlieskanie','g_hrkalka','g_kupanie','g_kocik','g_spanok','g_darcek','g_lekar','g_dovolenka','g_narodeniny','g_balon','g_uspech','g_koleso','g_more','g_kvasok','g_vianoce','g_auto','g_knizka','g_sneh','g_cumlik','g_ockovanie','g_strihanie','g_duha','g_macko','g_mavanie','g_pusinka','g_kukuc','g_sviecka','g_hrad','g_hory','g_jaslicky','g_kreslenie','g_tanec','g_cistenie','g_nocnik','g_trojkolka','g_autosedacka','g_surodenec','g_rodina','g_krst','g_novyrok','g_nosic','g_sledovanie','g_dzavotanie'];
+export const M_ICON_NAME: Record<string,string>={smile:'Úsmev',laugh:'Smiech',roll:'Prevrátenie',sit:'Sedenie',crawl:'Lezenie',steps:'Prvé kroky',tooth:'Zúbok',spoon:'Kaša, lyžička',cup:'Hrnček',talk:'Prvé slovo',clap:'Tlieskanie',rattle:'Hrkálka',bath:'Kúpeľ',stroller:'Kočík, prechádzka',sleep:'Spánok',gift:'Darček',cross:'Lekár, kontrola',suitcase:'Cesta, výlet',star:'Hviezda',heart:'Srdce',cake:'Narodeniny',balloon:'Balón, oslava',trophy:'Pohár, úspech',teddy:'Medvedík',kruh:'Plávanie',more:'More, voda',kvet:'Kvet, príroda',stromcek:'Vianoce',auto:'Jazda autom',kniha:'Kniha, čítanie',nota:'Hudba, spev',vlocka:'Sneh, zima',ruka:'Uchopenie, ruka',dudlik:'Dudlík',injekcia:'Očkovanie',noznice:'Strih vlasov',g_podavanie:'Podávanie',g_vstavanie:'Vstávanie',g_ukazovanie:'Ukazovanie',g_nie:'Nie',g_objatie:'Objatie',g_hrncek:'Hrnček',g_lyzicka:'Lyžička',g_kaluze:'Kaluže',g_klobucik:'Klobúčik',g_lodka:'Loďka',g_otacanie:'Otáčanie',g_sedenie:'Sedenie',g_lezenie:'Lezenie',g_kroky:'Prvé kroky',g_zubok:'Prvý zúbok',g_kasa:'Kaša',g_slovo:'Prvé slovo',g_tlieskanie:'Tlieskanie',g_hrkalka:'Hrkálka',g_kupanie:'Kúpanie',g_kocik:'Kočík',g_spanok:'Spánok',g_darcek:'Darček',g_lekar:'Lekár',g_dovolenka:'Dovolenka',g_narodeniny:'Narodeniny',g_balon:'Balón',g_uspech:'Úspech',g_koleso:'Koleso',g_more:'More',g_kvasok:'Kvások',g_vianoce:'Vianoce',g_auto:'Auto',g_knizka:'Knižka',g_sneh:'Sneh',g_cumlik:'Cumlík',g_ockovanie:'Očkovanie',g_strihanie:'Strihanie',g_duha:'Dúha',g_macko:'Macko',g_mavanie:'Mávanie',g_pusinka:'Pusinka',g_kukuc:'Kukuč',g_sviecka:'1. sviečka',g_hrad:'Hrad z piesku',g_hory:'Hory',g_jaslicky:'Jasličky',g_kreslenie:'Kreslenie',g_tanec:'Tanec',g_cistenie:'Čistenie zubov',g_nocnik:'Nočník',g_trojkolka:'Trojkolka',g_autosedacka:'Autosedačka',g_surodenec:'Súrodenec',g_rodina:'Rodina',g_krst:'Krst',g_novyrok:'Nový rok',g_nosic:'Nosič',g_sledovanie:'Sledovanie',g_dzavotanie:'Džavotanie'};
+export const M_SUG: [string,string][]=[['Prvý úsmev','g_mavanie'],['Prvý smiech','g_tanec'],['Prevrátila sa','g_otacanie'],['Sedí s oporou','g_sedenie'],['Prvé lezenie','g_lezenie'],['Prvé kroky','g_kroky'],['Prvý zúbok','g_zubok'],['Prvá kaša','g_kasa'],['Pije z hrnčeka','g_hrncek'],['Prvé slovo','g_slovo'],['Prvé tlieskanie','g_tlieskanie'],['Chytila hračku','g_hrkalka'],['Prvé kúpanie','g_kupanie'],['Prvá prechádzka','g_kocik'],['Prespala noc','g_spanok'],['Prvé Vianoce','g_vianoce'],['Prvá prehliadka','g_lekar'],['Prvý výlet','g_dovolenka']];
 export function pickIcon(k: string): void {S.micon=k;const nm=document.getElementById('mIconName');if(nm)nm.textContent=M_ICON_NAME[k]||'';$('mIcons').querySelectorAll<HTMLButtonElement>('button').forEach(b=>b.setAttribute('aria-checked',String(b.dataset.ic===k)))}
 export function openM(init: Partial<MilestoneInput>): void {
   S.medit=init.id||null;
   $('mTitle').textContent=init.id?'Upraviť míľnik':'Nový míľnik';
   $<HTMLInputElement>('mT').value=init.title||'';$<HTMLInputElement>('mD').value=init.d||'';$<HTMLInputElement>('mN').value=init.note||'';syncDates();$('mErr').textContent='';
-  pickIcon(init.icon||'star');
+  pickIcon(init.icon||'g_uspech');
   $('mDel').hidden=!init.id;$('mDel').textContent='Zmazať míľnik';$('mDel').dataset.sure='';
   mDlg.showModal();if(document.activeElement instanceof HTMLElement)document.activeElement.blur();
 }
@@ -73,7 +73,7 @@ export function milestones(): MsItem[] {
     const maxW=Math.max(...wR.map(r=>r.w));
     for(let th=(bw?Math.floor(bw/500)*500+500:3000);th<=maxW;th+=500){const r=wR.find(x=>x.w>=th)!;add('w',th,'w'+th,r.d,ic('scale'),'Dosiahla '+kgTxt(th),'nameraných '+nf(r.w)+' g')}
     if(bw){const i=wR.findIndex(r=>r.w<bw);if(i>=0){const r=wR.slice(i).find(x=>x.w>=bw);if(r)add('b',0,'bw',r.d,ic('heart'),'Späť na pôrodnej hmotnosti','nameraných '+nf(r.w)+' g (pôrodná '+nf(bw)+' g)')}
-      const r2=wR.find(x=>x.w>=bw*2);if(r2)add('b',0,'bw2',r2.d,ic('balloon'),'Dvojnásobok pôrodnej hmotnosti',nf(r2.w)+' g')}
+      const r2=wR.find(x=>x.w>=bw*2);if(r2)add('b',0,'bw2',r2.d,ic('g_balon'),'Dvojnásobok pôrodnej hmotnosti',nf(r2.w)+' g')}
   }
   // dĺžka
   const lR=rows.filter(r=>r.l!=null) as (GrowthRow&{l:number})[];
@@ -82,14 +82,14 @@ export function milestones(): MsItem[] {
     for(let th=(st.bl?Math.floor(st.bl/5)*5+5:50);th<=maxL;th+=5){const r=lR.find(x=>x.l>=th)!;add('l',th,'l'+th,r.d,ic('ruler'),'Meria '+th+' cm','nameraných '+nf(r.l,1)+' cm')}
   }
   // vek
-  if(st.birth){const tk=todayKey();for(const [n,t,u] of AGE_MS){const d=ageMsDate(st.birth,n,u);if(d<=tk)add('a',n,'a'+t,d,ic('cake'),'Má '+t,'')}
-    const n100=ageMsDate(st.birth,100);if(n100<=tk)add('a',100,'a100',n100,ic('star'),'100 dní života','')}
+  if(st.birth){const tk=todayKey();for(const [n,t,u] of AGE_MS){const d=ageMsDate(st.birth,n,u);if(d<=tk)add('a',n,'a'+t,d,ic('g_narodeniny'),'Má '+t,'')}
+    const n100=ageMsDate(st.birth,100);if(n100<=tk)add('a',100,'a100',n100,ic('g_uspech'),'100 dní života','')}
   // kŕmenie
   const feeds=list.filter(e=>e.type==='k'&&e.ml);
   if(feeds.length){
     const mx=Math.max(...feeds.map(e=>e.ml!)),f=feeds.find(e=>e.ml===mx)!;
     for(const th of[100,150]){const x=feeds.find(e=>e.ml!>=th);if(x&&th<mx)add('f',th,'f'+th,x.t.slice(0,10),ic('bottle'),'Prvá fľaška '+th+' ml','vypila '+x.ml+' ml')}
-    add('rb',mx,'rb'+mx,f.t.slice(0,10),ic('trophy'),'Rekord: '+mx+' ml na jedno kŕmenie',f.t.slice(11)+(f.who?' · '+f.who:''));
+    add('rb',mx,'rb'+mx,f.t.slice(0,10),ic('g_uspech'),'Rekord: '+mx+' ml na jedno kŕmenie',f.t.slice(11)+(f.who?' · '+f.who:''));
     const g=groupByDay(list.filter(e=>e.type==='k'));
     if(g.size>=3){let best: DayGroup|null=null;for(const x of g.values()){if(!best||x.ml>best.ml)best=x}if(best&&best.ml>0)add('rd',best.ml,'rd'+best.ml,best.key,ic('milk'),'Najviac za deň: '+best.ml+' ml',best.feeds.length+' kŕmení'+(best.key===todayKey()?' · zatiaľ dnes':''))}
     // najdlhšia pauza medzi kŕmeniami (pauzy nad 10 h berieme ako nezapísané dáta)
@@ -105,7 +105,7 @@ export function nextGoals(): string[] {
   if(lw){const th=Math.floor(lw.w!/500)*500+500;out.push(`${ic('scale')} ${kgTxt(th)} · chýba ${nf(th-lw.w!)} g`)}
   if(ll){const th=Math.floor(ll.l!/5)*5+5;out.push(`${ic('ruler')} ${th} cm · chýba ${nf(th-ll.l!,1)} cm`)}
   if(st.birth){const tk=todayKey();const nx=AGE_MS.map(([n,t,u])=>[ageMsDate(st.birth!,n,u),t] as [string,string]).find(x=>x[0]>tk);
-    if(nx){const dd=ageD(nx[0],tk);out.push(`${ic('cake')} ${nx[1]} · o ${dd} ${dd===1?'deň':dd<5?'dni':'dní'}`)}}
+    if(nx){const dd=ageD(nx[0],tk);out.push(`${ic('g_narodeniny')} ${nx[1]} · o ${dd} ${dd===1?'deň':dd<5?'dni':'dní'}`)}}
   return out;
 }
 export const MS_GROUPS: [string,string[]][]=[['Naše míľniky',['c']],['Rast',['w','l','b']],['Kŕmenie',['f','rb','rd','rg']],['Vek',['a']]];
@@ -116,7 +116,7 @@ export function msRow(m: MsItem, tk: string): string {const dd=ageD(tk,m.d),fres
     ${fresh?'<span class="pill s">NOVÉ</span>':''}<span class="rtime" style="font-size:14px">${shortDate(m.d)}</span></${c?'button':'div'}></li>`}
 export function renderMs(): void {
   const ms=milestones(),tk=todayKey(),goals=nextGoals();let h='';
-  if(!ms.length)h=`<div class="card empty"><span class="big">${ic('star')}</span>Prvé míľniky pribudnú po zapísaní meraní a kŕmení.</div>`;
+  if(!ms.length)h=`<div class="card empty"><span class="big">${ic('g_uspech')}</span>Prvé míľniky pribudnú po zapísaní meraní a kŕmení.</div>`;
   else{
     if(!ms.some(m=>m.kind==='c'))h+=`<button class="card mshint" data-addm="1"><span class="big">${ic('bow')}</span><span><b>Zapíš vlastný míľnik</b><small>napr. prvý úsmev, prvé prevrátenie, prvá kaša…</small></span></button>`;
     h+=goals.length?`<h2>Ďalšie ciele</h2><div class="goals">${goals.map(g=>`<span class="goal">${g}</span>`).join('')}</div>`:'';

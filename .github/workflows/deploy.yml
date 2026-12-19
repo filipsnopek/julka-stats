@@ -30,6 +30,7 @@ jobs:
         run: |
           mkdir dist
           cp index.html app.js config.js manifest.webmanifest icon.svg icon-192.png icon-512.png icon-maskable-512.png apple-touch-icon.png dist/
+          cp -r ms dist/ms
           # nová verzia app.js sa v prehliadači nenačíta zo starej cache
           sed -i "s|src=\"app.js\"|src=\"app.js?v=${GITHUB_SHA::8}\"|" dist/index.html
       - uses: actions/upload-pages-artifact@v3

@@ -39,7 +39,7 @@ export interface AppStore {
 
 export const S: AppStore = {
   entries: [], temps: [], growth: { settings: {}, rows: [] }, gtemps: [], ms: [], mtemps: [],
-  gview: 'w', sview: 'k', medit: null, micon: 'star', gediting: null, tab: 'today', me: '', who: '',
+  gview: 'w', sview: 'k', medit: null, micon: 'g_uspech', gediting: null, tab: 'today', me: '', who: '',
   inflight: 0, loaded: false, month: '', chartDay: '', open: new Set(), histCount: 14,
   editing: null, supBusy: new Set(), formType: 'k', tmpN: 0, gsel: null, gtips: {},
 };
