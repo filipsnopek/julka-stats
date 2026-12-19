@@ -7,10 +7,11 @@ import { S } from './state.js';
 import { refresh } from './sync.js';
 import { store, todayKey } from './util.js';
 import { applyTheme } from './theme.js';
+import { initDateFields } from './datefield.js';
 import { askName, emailName, showWho } from './who.js';
 
 /* ---------- štart ---------- */
-applyTheme();S.who=store('who')||'';showWho();
+applyTheme();initDateFields();S.who=store('who')||'';showWho();
 document.querySelectorAll<HTMLElement>('[data-ic]').forEach(el => { if (!el.querySelector('.ic')) el.insertAdjacentHTML('afterbegin', ic(el.dataset.ic!)); });
 
 export function boot(): void {

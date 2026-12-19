@@ -1,3 +1,4 @@
+import { syncDates } from './datefield.js';
 import { confetti } from './anim.js';
 import { ageD, dparse, growthRows, nf, shortDate } from './growth.js';
 import { ic } from './icons.js';
@@ -18,7 +19,7 @@ export function pickIcon(k: string): void {S.micon=k;const nm=document.getElemen
 export function openM(init: Partial<MilestoneInput>): void {
   S.medit=init.id||null;
   $('mTitle').textContent=init.id?'Upraviť míľnik':'Nový míľnik';
-  $<HTMLInputElement>('mT').value=init.title||'';$<HTMLInputElement>('mD').value=init.d||'';$<HTMLInputElement>('mN').value=init.note||'';$('mErr').textContent='';
+  $<HTMLInputElement>('mT').value=init.title||'';$<HTMLInputElement>('mD').value=init.d||'';$<HTMLInputElement>('mN').value=init.note||'';syncDates();$('mErr').textContent='';
   pickIcon(init.icon||'star');
   $('mDel').hidden=!init.id;$('mDel').textContent='Zmazať míľnik';$('mDel').dataset.sure='';
   mDlg.showModal();if(document.activeElement instanceof HTMLElement)document.activeElement.blur();

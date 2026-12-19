@@ -1,4 +1,5 @@
 import { SUPS } from './icons.js';
+import { syncDates } from './datefield.js';
 import { announceMs, milestones } from './milestones.js';
 import { render } from './render.js';
 import { S } from './state.js';
@@ -36,7 +37,7 @@ export function openForm(init: FormInit): void {
   const lf=lastOf(all(),'k');
   setMl(init.type==='k'||init.ml?(init.ml!=null?init.ml:(lf&&lf.ml)||80):'');
   setSup(init.sup||[]);
-  $<HTMLInputElement>('date').value=init.date;$<HTMLInputElement>('time').value=init.time;$<HTMLInputElement>('note').value=init.note||'';
+  $<HTMLInputElement>('date').value=init.date;$<HTMLInputElement>('time').value=init.time;$<HTMLInputElement>('note').value=init.note||'';syncDates();
   $('formErr').textContent='';$('del').hidden=!init.id;$('del').textContent='Zmazať záznam';$('del').dataset.sure='';
   $<HTMLButtonElement>('save').disabled=false;
   dlg.showModal();

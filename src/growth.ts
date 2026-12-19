@@ -1,3 +1,4 @@
+import { syncDates } from './datefield.js';
 import { ic } from './icons.js';
 import { announceMs, kgTxt, milestones } from './milestones.js';
 import { render } from './render.js';
@@ -191,7 +192,7 @@ export function openG(init: Partial<GrowthInput>): void {
   S.gediting=init.id||null;
   $('gTitle').textContent=init.id?'Upraviť meranie':'Nové meranie';
   $<HTMLInputElement>('gDate').value=init.d||'';$<HTMLInputElement>('gW').value=init.w!=null?String(init.w):'';$<HTMLInputElement>('gL').value=init.l!=null?String(init.l):'';$<HTMLInputElement>('gN').value=init.note||'';
-  $('gErr').textContent='';$('gDel').hidden=!init.id;$('gDel').textContent='Zmazať meranie';$('gDel').dataset.sure='';
+  syncDates();$('gErr').textContent='';$('gDel').hidden=!init.id;$('gDel').textContent='Zmazať meranie';$('gDel').dataset.sure='';
   gDlg.showModal();if(document.activeElement instanceof HTMLElement)document.activeElement.blur();
 }
 export async function saveG(ev: Event): Promise<void> {

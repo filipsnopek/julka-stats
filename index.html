@@ -125,6 +125,11 @@ h2{font-size:13px;text-transform:uppercase;letter-spacing:.07em;color:var(--mute
 /* stats */
 select,input[type=date],input[type=time],input[type=number],input[type=text],textarea{
   border:1px solid var(--line);background:var(--card);border-radius:12px;padding:10px 12px;min-height:46px;width:100%}
+.dwrap{position:relative;display:block}
+.dwrap input[type=date]{color:transparent}
+.dwrap input[type=date]::-webkit-datetime-edit{color:transparent}
+.dfmt{position:absolute;left:13px;top:0;bottom:0;display:flex;align-items:center;pointer-events:none;color:var(--ink)}
+.dfmt.empty{color:var(--muted)}
 .charts .card{padding:14px 12px 10px;margin-bottom:12px}
 .charts h3{margin:0 4px 2px;font-size:15px}
 .charts .sub{margin:0 4px 8px;color:var(--muted);font-size:13px}
