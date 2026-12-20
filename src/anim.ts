@@ -21,7 +21,7 @@ export function animateBottle(ml: number): void {
   if (!running) return;
   const elapsed = Date.now() - running.start;
   if (elapsed >= BUBBLE_MS) { running = null; return; }
-  const card = document.querySelector<HTMLElement>('#p-today .hero-side');
+  const card = document.querySelector<HTMLElement>('#p-today .h2day');
   if (card && running.delta > 0) {
     const b = document.createElement('span');
     b.className = 'plusml';

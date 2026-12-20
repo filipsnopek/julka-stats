@@ -6,7 +6,7 @@ import { SUPS, SUPS_ALL, ic } from './icons.js';
 import { fmtGap } from './stats.js';
 import { S } from './state.js';
 import type { DayGroup, Entry, EntryType } from './types.js';
-import { $, ago, dayKey, dayLabel, esc, nowTime, pad, parseT, sum, todayKey } from './util.js';
+import { $, ago, dayKey, dayLabel, esc, nowTime, pad, parseT, store, sum, todayKey } from './util.js';
 
 /* ---------- odvodené dáta ---------- */
 export function all(): Entry[] {return S.entries.concat(S.temps).sort((a,b)=>a.t<b.t?-1:a.t>b.t?1:a.id<b.id?-1:1)}
@@ -101,33 +101,39 @@ export function renderToday(): void {
   const t: DayGroup=g.get(tk)||{key:tk,feeds:[],poops:[],ml:0,items:[]};
   const y=new Date();y.setDate(y.getDate()-1);const yk=dayKey(y),yg=g.get(yk);
   const lf=lastOf(list,'k'),ls=lastOf(list,'s'),tod=timeOfDay(),iv=avgInterval(list);
-  // hero: fľaška sa vyprázdňuje podľa času od posledného kŕmenia; pod časom len dva stručné riadky
-  let botHtml: string,txt: string,late=false;
+  // hero: len to hlavné (čas od kŕmenia, ďalšie kŕmenie, dnes); zvyšok je v rozbaľovacích podrobnostiach
+  let botHtml: string,big: string,nextLine: string,detLast='',late=false,barHtml='',lastT='';
   if(lf){
     const el=Date.now()-+parseT(lf.t),frac=el/(iv*60000),fe=fmtElapsed(el);
     late=frac>=1;
     botHtml=bottleImg(1-Math.min(1,frac));
+    barHtml=`<div class="h2bar" role="img" aria-label="Priebeh intervalu medzi kŕmeniami"><i style="width:${Math.round(Math.min(1,frac)*100)}%"></i></div>`;
     const nx=new Date(+parseT(lf.t)+iv*60000);
-    const nextLine=late?`<div class="hl2 late">${ic('bottle')}<span>Už je čas na kŕmenie</span></div>`
-      :`<div class="hl2"><span class="npill"><svg class="ic nclk" viewBox="0 0 32 32" aria-hidden="true"><path d="M7 7 4 10M25 7l3 3" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" fill="none"/><circle cx="16" cy="17" r="9.5" fill="#fff" stroke="currentColor" stroke-width="2.6"/><path d="M16 11.5V17l3.6 2.4" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" fill="none"/></svg><span>~<b>${pad(nx.getHours())}:${pad(nx.getMinutes())}</b></span></span></div>`;
-    txt=`<div class="hbig">${fe.big}<small>${fe.unit}</small></div>
-      <div class="hero-main">${lf.t.slice(11)} · ${lf.ml} ml</div>
-      ${lf.t.slice(0,10)!==tk?`<div class="hero-sub">${dayLabel(lf.t.slice(0,10)).big}</div>`:''}
-      ${nextLine}`;
+    big=`<div class="hlab">Od posledného kŕmenia</div><div class="hbig">${fe.big}<small>${fe.unit}</small></div>`;
+    nextLine=late?`<span class="npill late">${ic('bottle')}<span>Už je čas na kŕmenie</span></span>`
+      :`<span class="npill"><svg class="ic nclk" viewBox="0 0 32 32" aria-hidden="true"><path d="M7 7 4 10M25 7l3 3" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" fill="none"/><circle cx="16" cy="17" r="9.5" fill="#fff" stroke="currentColor" stroke-width="2.6"/><path d="M16 11.5V17l3.6 2.4" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" fill="none"/></svg><span>Ďalšie ~<b>${pad(nx.getHours())}:${pad(nx.getMinutes())}</b></span></span>`;
+    detLast=`<div class="hd"><small>Posledné kŕmenie</small><b>${lf.ml} ml</b>${lf.t.slice(0,10)!==tk?` <span class="hs">${dayLabel(lf.t.slice(0,10)).big}</span>`:''}</div>`;
+    lastT=lf.t.slice(11);
   }else{
     botHtml=bottleImg(0);
-    txt=`<div class="hero-main">zatiaľ nič</div>`;
+    big=`<div class="hlab">Kŕmenie</div><div class="hbig hnone">zatiaľ nič</div>`;
+    nextLine='<span></span>';
   }
   // porovnanie: koľko bolo celkovo včera o tomto čase
   const nt=nowTime(),ySoFar=yg?sum(yg.feeds.filter(f=>f.t.slice(11)<=nt),f=>f.ml||0):0,dY=t.ml-ySoFar;
-  const cmp=yg&&yg.ml>0?`<span class="ypill"><svg class="ic yclk" viewBox="0 0 32 32" aria-hidden="true"><path d="M5.5 16a10.5 10.5 0 1 0 3.2-7.5" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" fill="none"/><path d="M5 4.5v5h5" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" fill="none"/><path d="M16 10.5V16l3.4 2.2" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" fill="none"/></svg><span>včera <strong>${ySoFar} ml</strong></span> <span class="${dY>=0?'up':'down'}" style="font-weight:800;display:inline">${dY>=0?'+':'−'}${Math.abs(dY)}</span></span>`:'zatiaľ bez porovnania';
+  const cmp=yg&&yg.ml>0?`<div class="hd"><small>Včera o tomto čase</small><b>${ySoFar} ml</b> <span class="${dY>=0?'up':'down'}">${dY>=0?'+':'−'}${Math.abs(dY)}</span></div>`:'';
   const ref=yg&&yg.ml>0?yg.ml:700;
   $('p-today').innerHTML=`
-    <div class="card hero ${tod.c}"><div class="sky" aria-hidden="true">${tod.sky}</div>
-      <div class="hero-flex"><div class="hbot${late?' late':''}">${botHtml}</div><div class="hero-txt"><div class="greet">${tod.g}${S.who?', '+esc(S.who):''}${ageLine()}</div>${txt}</div>
-        <div class="hero-side"><div class="bc-main"><small>Dnes · ${t.feeds.length}× kŕmenie</small><b>${t.ml} ml</b><span>${cmp}</span></div></div></div>
-      ${dayStrip(t)}
-      </div>
+    <div class="card hero h2 ${tod.c}">
+      <div class="hero-flex"><div class="hbot${late?' late':''}">${botHtml}</div><div class="hero-txt">${big}</div></div>
+      ${barHtml}<div class="h2tick"><span class="h2lt">${lastT}</span>${nextLine}</div>
+      <div class="h2row"><span class="h2day">Dnes <b>${t.ml} ml</b> · ${t.feeds.length}×</span></div>
+      <details class="h2more"${store('heroMore')==='1'?' open':''}><summary data-hmore>Podrobnosti</summary>
+        ${ageLine()?`<div class="greet">${ageLine()}</div>`:''}
+        <div class="hds">${detLast}${cmp}</div>
+        ${dayStrip(t)}
+      </details>
+    </div>
     <div class="actions">
       <button class="act feed" data-add="k"><span class="plus" aria-hidden="true">+</span><span class="e">${ic('bottle')}</span><span class="lbl"><small>Pridať</small>kŕmenie</span></button>
       <button class="act poop" data-add="s"><span class="plus" aria-hidden="true">+</span><span class="e">${ic('poop')}</span><span class="lbl"><small>Pridať</small>stolicu</span></button>

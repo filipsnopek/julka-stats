@@ -22,9 +22,10 @@ import { askName, showWho } from './who.js';
 const targetEl = (ev: Event): Element | null => (ev.target instanceof Element ? ev.target : null);
 
 document.addEventListener('click', ev => {
-  const t = targetEl(ev)?.closest<HTMLElement>('[data-tab],[data-add],[data-edit],[data-day],[data-addg],[data-editg],[data-addm],[data-editm],[data-gv],[data-sv],[data-addf],[data-editf],[data-sup],[data-msall],#toastAct,#more');
+  const t = targetEl(ev)?.closest<HTMLElement>('[data-tab],[data-add],[data-edit],[data-day],[data-addg],[data-editg],[data-addm],[data-editm],[data-gv],[data-sv],[data-addf],[data-editf],[data-sup],[data-msall],[data-hmore],#toastAct,#more');
   if (!t) return;
   if (t.id === 'toastAct') { runToastAction(); return; }
+  if (t.dataset.hmore !== undefined) { ev.preventDefault(); const d = t.closest('details'); if (d) { d.open = !d.open; store('heroMore', d.open ? '1' : '0'); } return; }
   if (t.dataset.msall) { S.msAll = !S.msAll; renderMs(); }
   else if (t.dataset.sup) { askSup(t.dataset.sup as SupKey); }
   else if (t.dataset.tab) { markFresh(); S.tab = t.dataset.tab as Tab; render(); window.scrollTo(0, 0); }

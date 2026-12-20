@@ -615,6 +615,43 @@ header h1 .ic{width:1.25em;height:1.25em;vertical-align:-.3em}
 .icats button[aria-selected=true]{background:var(--feed);border-color:var(--feed);color:#fff}
 #mSug button .ic-img{width:28px;height:28px;margin:-4px 2px -4px -6px}
 .ico .ic-img{width:34px;height:34px}.act .e .ic-img{width:34px;height:34px}
+
+/* Hlavná karta Dnes: len to hlavné, zvyšok v „Podrobnosti“ */
+.hero.h2{padding:14px 16px 10px}
+.hero.h2::after,.hero.h2.night::after,.hero.h2 .sky{display:none}
+.hero.h2 .hero-flex{display:flex;align-items:center;gap:14px}
+.hero.h2 .hbot .ic{width:64px;height:64px}
+.hero.h2 .hlab{font-size:13px;font-weight:700;opacity:.8;margin:0 0 2px}
+.hero.h2 .hbig{font-size:44px}
+.hero.h2 .hbig.hnone{font-size:26px}
+.hero.h2 .hbig small{font-size:16px}
+.hero.h2 .h2row{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:10px;flex-wrap:wrap}
+.hero.h2 .h2day{position:relative;font-size:14px;font-weight:650;opacity:.92}
+.hero.h2 .h2day b{font-weight:900;font-size:16px}
+.hero.h2 .h2day .plusml{left:auto;right:0;top:-18px}
+.hero.h2 .npill.late{color:var(--hot);font-weight:900}
+.hero.h2 .npill.late .ic{width:20px;height:20px}
+.hero.h2 .h2more{margin-top:8px;border-top:1px dashed color-mix(in srgb,var(--hi) 28%,transparent);padding-top:6px}
+.hero.h2 .h2more summary{cursor:pointer;list-style:none;font-size:13px;font-weight:800;opacity:.85;display:flex;align-items:center;gap:6px;padding:4px 0;min-height:28px}
+.hero.h2 .h2more summary::-webkit-details-marker{display:none}
+.hero.h2 .h2more summary::after{content:"▾";transition:transform .2s}
+.hero.h2 .h2more[open] summary::after{transform:rotate(180deg)}
+.hero.h2 .h2more .greet{padding:0;margin:6px 0 8px;font-size:13px;font-weight:800}
+.hero.h2 .hds{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:6px}
+.hero.h2 .hd{background:rgba(255,255,255,.5);border-radius:12px;padding:7px 10px;font-size:14px}
+.hero.h2 .hd small{display:block;font-size:10.5px;font-weight:800;text-transform:uppercase;letter-spacing:.04em;opacity:.75}
+.hero.h2 .hd b{font-weight:900}
+.hero.h2 .hd .hs{font-size:12px;opacity:.75}
+.hero.h2 .hd .up{color:#2a8a57;font-weight:800}.hero.h2 .hd .down{color:#b4632a;font-weight:800}
+@media (prefers-color-scheme:dark){.hero.h2 .hd{background:rgba(255,255,255,.1)}.hero.h2 .hd .up{color:#7be0a6}.hero.h2 .hd .down{color:#ffb27a}}
+.hero.h2 .greet .dotsep{display:none}
+.hero.h2 .h2bar{height:12px;border-radius:8px;background:rgba(255,255,255,.55);position:relative;overflow:hidden;margin-top:12px}
+.hero.h2 .h2bar i{position:absolute;left:0;top:0;bottom:0;border-radius:8px;background:linear-gradient(90deg,#7fc0ee,#3b9be0)}
+.hero.h2 .h2tick{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:5px;font-size:13px;font-weight:700}
+.hero.h2 .h2tick .h2lt{opacity:.85}
+.hero.h2 .h2tick .npill{padding:2px 10px 2px 5px;font-size:14px}
+.hero.h2 .h2row{margin-top:6px}
+@media (prefers-color-scheme:dark){.hero.h2 .h2bar{background:rgba(255,255,255,.14)}.hero.h2 .h2bar i{background:linear-gradient(90deg,#4f93c6,#7cc2f2)}}
 </style>
 </head>
 <body>

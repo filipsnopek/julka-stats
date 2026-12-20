@@ -1,3 +1,7 @@
+/* Ak prehliadač v náhľade blokuje localStorage (iframe v chate), podvrhne sa pamäťové úložisko, aby sa nezobrazilo prihlásenie Google. */
+(function(){var ok=true;try{localStorage.setItem('__t','1');localStorage.removeItem('__t')}catch(e){ok=false}
+ if(ok)return;var m={};var st={getItem:function(k){return Object.prototype.hasOwnProperty.call(m,k)?m[k]:null},setItem:function(k,v){m[k]=String(v)},removeItem:function(k){delete m[k]},clear:function(){m={}},key:function(i){return Object.keys(m)[i]||null},get length(){return Object.keys(m).length}};
+ try{Object.defineProperty(window,'localStorage',{value:st,configurable:true})}catch(e){}})();
 /* SANDBOX: testovacie dáta pre náhľad v chate. Podvrhne adresu API, prihlásenie a fetch, takže appka beží bez servera. */
 (function(){
  window.APP_CONFIG={apiUrl:'https://preview.invalid/exec',clientId:'preview.apps.googleusercontent.com'};
