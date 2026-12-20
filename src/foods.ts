@@ -5,8 +5,8 @@ import { render } from './render.js';
 import { S } from './state.js';
 import { applyState, mutate, refresh } from './sync.js';
 import { toast } from './toast.js';
-import type { Food, FoodInput, FoodReact } from './types.js';
-import { $, cleanTxt, esc, todayKey, uid } from './util.js';
+import type { Entry, Food, FoodInput, FoodReact } from './types.js';
+import { $, cleanTxt, esc, nowTime, todayKey, uid } from './util.js';
 
 const REACT: Record<FoodReact, { n: string; cls: string }> = {
   ok: { n: 'V poriadku', cls: 'ok' }, no: { n: 'Nechutilo', cls: '' },
@@ -75,13 +75,21 @@ function paintHint(): void {
   box.hidden = !msgs.length; box.innerHTML = msgs.join('<br>');
 }
 
-/** Riadky príkrmov z daného dňa (do zoznamu záznamov na Dnes a v Histórii). Príkrm nemá čas, preto ide navrch. */
-export function foodRows(day: string): string {
+/** Riadky príkrmov z daného dňa: t = čas (prázdny, ak ho záznam nemá). */
+export function foodItems(day: string): { t: string; html: string }[] {
   return S.foods.filter(f => f.d === day).map(f => {
-    const r = REACT[f.r] || REACT.ok, meta = [esc(f.who || ''), esc(f.note)].filter(Boolean).join(' · ');
-    return `<li><button type="button" class="row${String(f.id).startsWith('tmp') ? ' pending' : ''}" data-editf="${esc(f.id)}"><span class="ico o" style="background:var(--feed-soft)">${ic(foodIc(f.name))}</span>
-      <span class="rmain"><b>${esc(f.name)}</b><small>príkrm${meta ? ' · ' + meta : ''}</small></span><span class="pill fr ${r.cls}">${r.n}</span></button></li>`;
-  }).join('');
+    const r = REACT[f.r] || REACT.ok, meta = [f.t || '', esc(f.who || ''), esc(f.note)].filter(Boolean).join(' · ');
+    return { t: f.t || '', html: `<li><button type="button" class="row${String(f.id).startsWith('tmp') ? ' pending' : ''}" data-editf="${esc(f.id)}"><span class="ico o" style="background:var(--feed-soft)">${ic(foodIc(f.name))}</span>
+      <span class="rmain"><b>${esc(f.name)}</b><small>príkrm${meta ? ' · ' + meta : ''}</small></span><span class="pill fr ${r.cls}">${r.n}</span></button></li>` };
+  });
+}
+
+/** Zoznam dňa: príkrmy bez času navrchu, ostatné od najnovšieho podľa času. */
+export function dayRows(day: string, items: Entry[], rowHtml: (e: Entry) => string): string {
+  const fs = foodItems(day);
+  const timed = [...fs.filter(f => f.t).map(f => ({ t: f.t, html: f.html })), ...items.map(e => ({ t: e.t.slice(11), html: rowHtml(e) }))];
+  timed.sort((a, b) => (a.t < b.t ? 1 : a.t > b.t ? -1 : 0));
+  return fs.filter(f => !f.t).map(f => f.html).join('') + timed.map(x => x.html).join('');
 }
 
 /** Pohľad Príkrmy v Štatistikách. */
@@ -92,7 +100,7 @@ export function statsP(): string {
   const rows = list.map(f => {
     const r = REACT[f.r] || REACT.ok;
     return `<li><button type="button" class="row${String(f.id).startsWith('tmp') ? ' pending' : ''}" data-editf="${esc(f.id)}"><span class="ico o" style="background:var(--feed-soft)">${ic(foodIc(f.name))}</span>
-      <span class="rmain"><b>${esc(f.name)}</b><small>${shortDate(f.d)}${f.note ? ' · ' + esc(f.note) : ''}</small></span>
+      <span class="rmain"><b>${esc(f.name)}</b><small>${shortDate(f.d)}${f.t ? ' · ' + f.t : ''}${f.note ? ' · ' + esc(f.note) : ''}</small></span>
       <span class="pill fr ${r.cls}">${r.n}</span></button></li>`;
   }).join('');
   return `<h2 style="margin-top:12px">Príkrmy</h2>
@@ -102,22 +110,6 @@ export function statsP(): string {
     ${algCard()}
     ${list.length ? `<h2>Vyskúšané potraviny</h2><div class="card"><ul class="list">${rows}</ul></div>`
       : '<p class="sub" style="margin:14px 4px">Zatiaľ nič. Príkrmy sa zvyčajne začínajú okolo 6. mesiaca. Zapíš sem každú novú potravinu a ako ju dieťatko prijalo.</p>'}`;
-}
-
-/** Karta príkrmov na obrazovke Dnes (zobrazuje sa od 6. mesiaca). */
-export function solidsCard(): string {
-  const tk = todayKey(), list = S.foods;
-  const names = new Set(list.map(f => norm(f.name)));
-  const today = list.filter(f => f.d === tk);
-  const last = [...list].sort((a, b) => (a.d === b.d ? (a.id < b.id ? 1 : -1) : a.d < b.d ? 1 : -1))[0];
-  const dd = last ? Math.round((+new Date(tk) - +new Date(last.d)) / 864e5) : 0;
-  const when = !last ? '' : dd <= 0 ? 'dnes' : dd === 1 ? 'včera' : 'pred ' + dd + ' dňami';
-  const sub = last ? `Vyskúšané: ${names.size} · naposledy ${esc(last.name)} (${when})` : 'Zatiaľ nič vyskúšané';
-  const chips = today.length ? `<div class="sol-chips">${today.map(f => `<button type="button" class="sol-chip ${REACT[f.r]?.cls || ''}" data-editf="${esc(f.id)}">${esc(f.name)}</button>`).join('')}</div>` : '';
-  return `<div class="card solids"><div class="sol-h"><span class="ico o" style="background:var(--feed-soft)">${ic('g_kasa')}</span>
-    <span class="rmain"><b>Príkrmy</b><small>${sub}</small></span>
-    <button type="button" class="btn primary sm" data-addf>＋ Príkrm</button></div>${chips}
-    <button type="button" class="sol-link" data-gohv="p">Prehľad a alergény ›</button></div>`;
 }
 
 function paintReact(): void {
@@ -134,6 +126,7 @@ export function openFood(init: Partial<FoodInput>): void {
   $('fTitle').textContent = init.id ? 'Upraviť potravinu' : 'Nová potravina';
   $<HTMLInputElement>('fN').value = init.name || '';
   $<HTMLInputElement>('fD').value = init.d || todayKey();
+  $<HTMLInputElement>('fT').value = init.id ? (init.t || '') : (init.t || nowTime());
   $<HTMLInputElement>('fNote').value = init.note || '';
   $('fErr').textContent = '';
   syncDates(); paintReact(); paintSug(); paintHint();
@@ -145,10 +138,10 @@ export function openFood(init: Partial<FoodInput>): void {
 
 export async function saveFood(ev: Event): Promise<void> {
   ev.preventDefault();
-  const name = cleanTxt($<HTMLInputElement>('fN').value, 40), d = $<HTMLInputElement>('fD').value;
+  const name = cleanTxt($<HTMLInputElement>('fN').value, 40), d = $<HTMLInputElement>('fD').value, t = $<HTMLInputElement>('fT').value;
   if (!name) { $('fErr').textContent = 'Napíš názov potraviny.'; return; }
   if (!d) { $('fErr').textContent = 'Vyplň dátum.'; return; }
-  const f: FoodInput = { d, name, r: S.fr, note: cleanTxt($<HTMLInputElement>('fNote').value, 200), who: S.who };
+  const f: FoodInput = { d, t, name, r: S.fr, note: cleanTxt($<HTMLInputElement>('fNote').value, 200), who: S.who };
   const id = S.fedit, reopen = (): void => openFood(Object.assign({ id }, f));
   fDlg().close();
   if (id) {

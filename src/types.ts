@@ -48,7 +48,7 @@ export interface Growth {
 
 /** Vyskúšaná potravina (príkrm). r: ok = v poriadku, no = nechutilo, tummy = bruško, rash = vyrážka */
 export type FoodReact = 'ok' | 'no' | 'tummy' | 'rash';
-export interface Food { id: string; d: string; name: string; r: FoodReact; note: string; who?: string }
+export interface Food { id: string; d: string; name: string; r: FoodReact; note: string; who?: string; t?: string }
 export type FoodInput = Omit<Food, 'id'> & { id?: string };
 
 export interface Milestone {

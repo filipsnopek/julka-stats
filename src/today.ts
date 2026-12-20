@@ -1,7 +1,6 @@
-import { foodRows, solidsCard } from './foods.js';
+import { dayRows, foodItems } from './foods.js';
 import { healthReminder } from './health.js';
 import { histSw } from './stats.js';
-import { stage } from './stage.js';
 import { animateBottle } from './anim.js';
 import { ageD, fmtAge } from './growth.js';
 import { SUPS, SUPS_ALL, ic } from './icons.js';
@@ -141,10 +140,9 @@ export function renderToday(): void {
       </div></div>
     </div>
     ${healthReminder()}
-    ${stage()==='solids'?solidsCard():''}
     ${supBar(t.items)}
     <h2>Dnešné záznamy</h2>
-    <div class="card">${t.items.length||foodRows(tk)?`<ul class="list">${foodRows(tk)}${t.items.slice().reverse().map(rowHtml).join('')}</ul>`:`<div class="empty"><span class="big">${ic('teddy')}</span>Dnes zatiaľ nič nezapísané.<br><small>Prvé kŕmenie pridáš tlačidlom hore.</small></div>`}</div>`;
+    <div class="card">${t.items.length||foodItems(tk).length?`<ul class="list">${dayRows(tk,t.items,rowHtml)}</ul>`:`<div class="empty"><span class="big">${ic('teddy')}</span>Dnes zatiaľ nič nezapísané.<br><small>Prvé kŕmenie pridáš tlačidlom hore.</small></div>`}</div>`;
   animateBottle(t.ml,pct);
 }
 
@@ -170,7 +168,7 @@ export function renderHist(): void {
         <span class="pill k">${d.ml} ml</span><span class="pill k">${d.feeds.length}×${ic('bottle')}</span><span class="pill s">${d.poops.length}×${ic('poop')}</span>
         <span class="chev" aria-hidden="true">▸</span></button>
         ${daySup(d)}
-        ${open?`<div class="daybody"><ul class="list">${foodRows(d.key)}${d.items.slice().reverse().map(rowHtml).join('')}</ul></div>`:''}</div>`}).join('')
+        ${open?`<div class="daybody"><ul class="list">${dayRows(d.key,d.items,rowHtml)}</ul></div>`:''}</div>`}).join('')
       :'<div class="card empty">Zatiaľ žiadne záznamy.</div>'}
     ${keys.length>shown.length?`<button class="btn block" id="more">Zobraziť starších (${keys.length-shown.length} dní)</button>`:''}`;
 }
