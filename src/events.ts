@@ -4,6 +4,7 @@ import { clearTip, deleteG, gDlg, growthRows, openG, renderGrowth, saveG, select
 import { ic } from './icons.js';
 import { initSupMgr } from './supmgr.js';
 import { initSettings, openSettings } from './settings.js';
+import { initFoods, openFood, saveFood } from './foods.js';
 import { M_CATS, showCat, M_ICONS, M_ICON_NAME, M_SUG, deleteM, mDlg, openM, pickIcon, renderMs, saveM } from './milestones.js';
 import { render, tickAgo } from './render.js';
 import { S } from './state.js';
@@ -21,7 +22,7 @@ import { askName, showWho } from './who.js';
 const targetEl = (ev: Event): Element | null => (ev.target instanceof Element ? ev.target : null);
 
 document.addEventListener('click', ev => {
-  const t = targetEl(ev)?.closest<HTMLElement>('[data-tab],[data-add],[data-edit],[data-day],[data-addg],[data-editg],[data-addm],[data-editm],[data-gv],[data-sv],[data-sup],[data-msall],#toastAct,#more');
+  const t = targetEl(ev)?.closest<HTMLElement>('[data-tab],[data-add],[data-edit],[data-day],[data-addg],[data-editg],[data-addm],[data-editm],[data-gv],[data-sv],[data-addf],[data-editf],[data-sup],[data-msall],#toastAct,#more');
   if (!t) return;
   if (t.id === 'toastAct') { runToastAction(); return; }
   if (t.dataset.msall) { S.msAll = !S.msAll; renderMs(); }
@@ -34,7 +35,9 @@ document.addEventListener('click', ev => {
     openForm({ id: e.id, type: e.type, ml: e.ml, sup: e.sup, date: e.t.slice(0, 10), time: e.t.slice(11), note: e.note });
   }
   else if (t.dataset.gv) { markFresh(); S.gview = t.dataset.gv as 'w' | 'l'; S.gsel = null; renderGrowth(); }
-  else if (t.dataset.sv) { markFresh(); S.sview = t.dataset.sv as 'k' | 's' | 'd'; renderStats(); }
+  else if (t.dataset.sv) { markFresh(); S.sview = t.dataset.sv as 'k' | 's' | 'd' | 'p'; renderStats(); }
+  else if (t.dataset.addf !== undefined) { openFood({ d: todayKey() }); }
+  else if (t.dataset.editf) { const f = S.foods.find(x => x.id === t.dataset.editf); if (f) openFood(f); }
   else if (t.dataset.addm) { openM({ d: todayKey() }); }
   else if (t.dataset.editm) { const m = S.ms.find(x => x.id === t.dataset.editm); if (m) openM(m); }
   else if (t.dataset.addg) { openG({ d: todayKey() }); }
@@ -128,6 +131,8 @@ dlg.addEventListener('click', ev => { if (ev.target === dlg) dlg.close(); });
 const supDlg = $<HTMLDialogElement>('supDlg');
 initSupMgr();
 initSettings();
+initFoods();
+guarded('fForm', saveFood);
 $('supCancel').onclick = () => supDlg.close();
 supDlg.addEventListener('click', ev => { if (ev.target === supDlg) supDlg.close(); });
 $('supForm').addEventListener('submit', () => { void logSup(supDlg.dataset.k as SupKey); });

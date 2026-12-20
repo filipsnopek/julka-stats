@@ -49,6 +49,7 @@ function apiFuncs_() {
     addGrowth: addGrowth, updateGrowth: updateGrowth, deleteGrowth: deleteGrowth,
     addMilestone: addMilestone, updateMilestone: updateMilestone, deleteMilestone: deleteMilestone,
     addSup: addSup, removeSup: removeSup,
+    addFood: addFood, updateFood: updateFood, deleteFood: deleteFood,
     updateSettings: updateSettings, backupStatus: backupStatus, backupRun: backupRun
   };
 }

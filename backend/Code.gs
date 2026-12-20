@@ -18,6 +18,10 @@ const TEXT_TO_TYPE = { 'kŕmenie': 'k', 'stolica': 's', 'doplnok': 'o' };
 const GROWTH_SHEET = 'Rast';
 const SETTINGS_SHEET = 'Nastavenia';
 const GROWTH_HEADERS = ['ID', 'Dátum', 'Hmotnosť (g)', 'Dĺžka (cm)', 'Poznámka'];
+const FOOD_SHEET = 'Príkrmy';
+const FOOD_HEADERS = ['ID', 'Dátum', 'Potravina', 'Reakcia', 'Poznámka', 'Kto'];
+// reakcia: kľúč -> text v tabuľke
+const FOOD_REACT = { ok: 'v poriadku', no: 'nechutilo', tummy: 'bruško', rash: 'vyrážka' };
 const MS_SHEET = 'Míľniky';
 const MS_HEADERS = ['ID', 'Dátum', 'Ikona', 'Názov', 'Poznámka'];
 const MS_ICONS = ['smile', 'laugh', 'roll', 'sit', 'crawl', 'steps', 'tooth', 'spoon', 'cup', 'talk', 'clap', 'rattle', 'bath',
@@ -141,7 +145,7 @@ function state_() {
   if (typeof CALLER_ !== 'undefined' && CALLER_) me = CALLER_; // e-mail prihláseného používateľa (nastavuje Api.gs)
   else { try { me = Session.getActiveUser().getEmail() || ''; } catch (err) {} }
   SUP_CACHE_ = null;
-  return { entries: readAll_(), growth: readGrowth_(), ms: readMs_(), sups: readSups_(), me: me };
+  return { entries: readAll_(), growth: readGrowth_(), ms: readMs_(), sups: readSups_(), foods: readFoods_(), me: me };
 }
 
 function ss_() {
@@ -688,4 +692,78 @@ function backupStatus() {
 function backupRun() {
   backupNow();
   return backupStatus();
+}
+
+
+// ---------------------------------------------------------------- príkrmy (vyskúšané potraviny)
+
+function foodSheet_(ss) {
+  let sh = ss.getSheetByName(FOOD_SHEET);
+  if (!sh) {
+    sh = ss.insertSheet(FOOD_SHEET);
+    sh.getRange('A:F').setNumberFormat('@');
+    sh.getRange(1, 1, 1, FOOD_HEADERS.length).setValues([FOOD_HEADERS]).setFontWeight('bold');
+    sh.setFrozenRows(1);
+    sh.setColumnWidth(3, 200);
+    sh.setColumnWidth(5, 260);
+  }
+  return sh;
+}
+
+function readFoods_() {
+  const sh = foodSheet_(ss_());
+  const n = sh.getLastRow() - 1;
+  const out = [];
+  if (n >= 1) {
+    sh.getRange(2, 1, n, FOOD_HEADERS.length).getValues().forEach(function (r) {
+      const d = dateStr_(r[1]);
+      const id = String(r[0] || '').trim();
+      const name = textCell_(r[2]);
+      if (!id || !DATE_RE.test(d) || !name) return;
+      const txt = String(r[3] || '').trim().toLowerCase();
+      const k = Object.keys(FOOD_REACT).filter(function (x) { return FOOD_REACT[x] === txt; })[0] || 'ok';
+      out.push({ id: id, d: d, name: name, r: k, note: textCell_(r[4]), who: textCell_(r[5]) });
+    });
+  }
+  return out;
+}
+
+function cleanFood_(f) {
+  if (!f || !DATE_RE.test(String(f.d))) throw new Error('Neplatný dátum.');
+  const name = cleanText_(f.name, 40);
+  if (!name) throw new Error('Napíš názov potraviny.');
+  const r = Object.prototype.hasOwnProperty.call(FOOD_REACT, f.r) ? f.r : 'ok';
+  return { d: String(f.d), name: name, r: r, note: cleanText_(f.note, 200), who: cleanText_(f.who, 40) };
+}
+
+/** f = {d:'rrrr-mm-dd', name, r:'ok'|'no'|'tummy'|'rash', note, who} */
+function addFood(f) {
+  return withLock_(function () {
+    const c = cleanFood_(f);
+    const sh = foodSheet_(ss_());
+    const id = clientId_(f.id);
+    if (id && findRowIn_(sh, id)) return state_();
+    putRow_(sh, sh.getLastRow() + 1, 1, [id || newId_(), c.d, c.name, FOOD_REACT[c.r], c.note, c.who], ['@', '@', '@', '@', '@', '@']);
+    return state_();
+  });
+}
+
+function updateFood(f) {
+  return withLock_(function () {
+    const c = cleanFood_(f);
+    const sh = foodSheet_(ss_());
+    const row = findRowIn_(sh, String(f.id));
+    if (!row) throw new Error('Záznam sa nenašiel (možno ho medzitým niekto zmazal).');
+    putRow_(sh, row, 2, [c.d, c.name, FOOD_REACT[c.r], c.note], ['@', '@', '@', '@']);
+    return state_();
+  });
+}
+
+function deleteFood(id) {
+  return withLock_(function () {
+    const sh = foodSheet_(ss_());
+    const row = findRowIn_(sh, String(id));
+    if (row) sh.deleteRow(row);
+    return state_();
+  });
 }

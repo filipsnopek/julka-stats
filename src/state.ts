@@ -1,4 +1,4 @@
-import type { AppState, Entry, Growth, GrowthRow, Milestone } from './types.js';
+import type { AppState, Entry, Food, FoodReact, Growth, GrowthRow, Milestone } from './types.js';
 
 export type Tab = 'today' | 'hist' | 'stats' | 'growth' | 'ms';
 
@@ -10,8 +10,11 @@ export interface AppStore {
   gtemps: GrowthRow[];
   ms: Milestone[];
   mtemps: Milestone[];
+  foods: Food[];
+  fedit: string | null;
+  fr: FoodReact;
   gview: 'w' | 'l';
-  sview: 'k' | 's' | 'd';
+  sview: 'k' | 's' | 'd' | 'p';
   medit: string | null;
   micon: string;
   gediting: string | null;
@@ -38,7 +41,7 @@ export interface AppStore {
 }
 
 export const S: AppStore = {
-  entries: [], temps: [], growth: { settings: {}, rows: [] }, gtemps: [], ms: [], mtemps: [],
+  entries: [], temps: [], growth: { settings: {}, rows: [] }, gtemps: [], ms: [], mtemps: [], foods: [], fedit: null, fr: 'ok',
   gview: 'w', sview: 'k', medit: null, micon: 'g_uspech', gediting: null, tab: 'today', me: '', who: '',
   inflight: 0, loaded: false, month: '', chartDay: '', open: new Set(), histCount: 14,
   editing: null, supBusy: new Set(), formType: 'k', tmpN: 0, gsel: null, gtips: {},

@@ -1,4 +1,5 @@
 import { nf, shortDate, viewSw } from './growth.js';
+import { statsP } from './foods.js';
 import { SUPS } from './icons.js';
 import { S } from './state.js';
 import type { DayGroup, Entry } from './types.js';
@@ -126,10 +127,11 @@ export function drawStatsCharts(): void {if(S.sview==='s')drawStoolCharts();else
 export function renderStats(): void {
   const list=all(),months=monthsAvailable(),V=S.sview||'k';
   if(!S.month||!months.includes(S.month))S.month=months[0];
-  const sw=viewSw('data-sv',[['k','Kŕmenie','bottle'],['s','Stolica','poop'],['d','Doplnky','pill']],V);
+  const sw=viewSw('data-sv',[['k','Kŕmenie','bottle'],['s','Stolica','poop'],['d','Doplnky','pill'],['p','Príkrmy','spoon']],V);
   let body: string;
   if(V==='s')body=statsS(list,months);
   else if(V==='d')body=statsD(list,months);
+  else if(V==='p')body=statsP();
   else{
     const st=monthStats(list,S.month);
     const days=[...groupByDay(list).keys()].sort();

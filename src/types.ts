@@ -46,6 +46,11 @@ export interface Growth {
   rows: GrowthRow[];
 }
 
+/** Vyskúšaná potravina (príkrm). r: ok = v poriadku, no = nechutilo, tummy = bruško, rash = vyrážka */
+export type FoodReact = 'ok' | 'no' | 'tummy' | 'rash';
+export interface Food { id: string; d: string; name: string; r: FoodReact; note: string; who?: string }
+export type FoodInput = Omit<Food, 'id'> & { id?: string };
+
 export interface Milestone {
   id: string;
   d: string;
@@ -60,6 +65,7 @@ export interface AppState {
   growth?: Growth;
   ms?: Milestone[];
   sups?: Sup[];
+  foods?: Food[];
   me?: string;
 }
 
@@ -82,6 +88,7 @@ export type ApiFn =
   | 'addEntry' | 'updateEntry' | 'deleteEntry'
   | 'addGrowth' | 'updateGrowth' | 'deleteGrowth'
   | 'addMilestone' | 'updateMilestone' | 'deleteMilestone'
+  | 'addFood' | 'updateFood' | 'deleteFood'
   | 'addSup' | 'removeSup' | 'updateSettings' | 'backupStatus' | 'backupRun';
 
 export interface ApiOk<T> { ok: true; data: T }

@@ -33,9 +33,10 @@
  const gpts=[[0,2900,47],[8,2850,null],[15,3250,50],[28,3800,52],[42,4350,54],[56,4900,56]];
  let grows=gpts.map(([a,w,l])=>({id:id(),d:dk(new Date(birth.getFullYear(),birth.getMonth(),birth.getDate()+a)),w,l,note:a===0?'pôrod':a===28?'pediatrička':''}));
  let sups=[{k:'d',n:'Vitamín D',i:'sun',a:true},{k:'p',n:'Probiotiká',i:'probio',a:true},{k:'s',n:'Simetikón',i:'wind',a:true}];
+ let foods=[{id:id(),d:dk(new Date(now.getFullYear(),now.getMonth(),now.getDate()-6)),name:'Mrkva',r:'ok',note:'',who:'Mama'},{id:id(),d:dk(new Date(now.getFullYear(),now.getMonth(),now.getDate()-3)),name:'Jablko',r:'tummy',note:'trochu nafúknuté',who:'Ocko'}];
  let mss=[{id:id(),d:dk(new Date(birth.getFullYear(),birth.getMonth(),birth.getDate()+38)),icon:'heart',title:'Prvý úsmev',note:'pre babku'}];
  const clone=o=>JSON.parse(JSON.stringify(o));
- const st=()=>({entries:clone(entries).sort((a,b)=>a.t<b.t?-1:1),growth:{settings:settings,rows:clone(grows)},ms:clone(mss),sups:clone(sups),me:'test@example.com'});
+ const st=()=>({entries:clone(entries).sort((a,b)=>a.t<b.t?-1:1),growth:{settings:settings,rows:clone(grows)},ms:clone(mss),sups:clone(sups),foods:clone(foods),me:'test@example.com'});
  const api={
   getState:()=>st(),
   addEntry:e=>{if(!entries.some(x=>x.id===e.id))entries.push(Object.assign({},e,{id:e.id||id()}));return st()},
@@ -51,6 +52,9 @@
   updateSettings:v=>{Object.assign(settings,{name:v.name,birth:v.birth,bw:v.bw,bl:v.bl});return st()},
   backupStatus:()=>({ok:true,last:dk(now),count:12}),
   backupRun:()=>({ok:true,last:dk(now),count:13}),
+  addFood:f=>{if(!foods.some(x=>x.id===f.id))foods.push(Object.assign({},f,{id:f.id||id()}));return st()},
+  updateFood:f=>{foods=foods.map(x=>x.id===f.id?Object.assign({},x,f):x);return st()},
+  deleteFood:i=>{foods=foods.filter(x=>x.id!==i);return st()},
   removeSup:k=>{sups.forEach(x=>{if(x.k===k)x.a=false});return st()}
  };
  const realFetch=window.fetch.bind(window);

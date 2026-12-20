@@ -11,7 +11,7 @@ import { $, errMsg, pad } from './util.js';
 
 export function setSync(kind: '' | 'busy' | 'err', txt: string): void {$('dot').className='dot'+(kind?' '+kind:'');$('syncTxt').textContent=txt}
 export function applyState(st: AppState): void {
-  S.entries=st.entries||[];S.me=st.me||'';S.loaded=true;if(st.growth)S.growth=st.growth;if(st.ms)S.ms=st.ms;if(st.sups)setSups(st.sups);
+  S.entries=st.entries||[];S.me=st.me||'';S.loaded=true;if(st.growth)S.growth=st.growth;if(st.ms)S.ms=st.ms;if(st.sups)setSups(st.sups);if(st.foods)S.foods=st.foods;
   const d=new Date();setSync('',pad(d.getHours())+':'+pad(d.getMinutes()));
 }
 /** Krátka vibrácia po zápise (Android); inde sa nič nestane. */
