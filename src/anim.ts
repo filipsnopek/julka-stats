@@ -5,16 +5,25 @@ const reduced = (): boolean => window.matchMedia('(prefers-reduced-motion: reduc
 
 /** Predošlý stav fľašky na „Dnes“, aby sa mlieko dolialo len pri zmene. */
 let prev: { ml: number } | null = null;
+/** Predošlá šírka pásu na hlavnej karte (v %), aby sa pri zmene plynulo posunul; po otvorení appky sa naplní od nuly. */
+let prevPct = 0;
 
 /** Prebiehajúca animácia: pri ďalšom vykreslení (napr. po odpovedi servera) sa obnoví od správneho okamihu. */
 let running: { start: number; delta: number } | null = null;
 const BUBBLE_MS = 1400;
 
 /** Po vykreslení „Dnes“: pri pridaní kŕmenia vyskočí „+N ml“. */
-export function animateBottle(ml: number): void {
-  const old = prev;
+export function animateBottle(ml: number, pct: number): void {
+  const old = prev, from = prevPct;
   prev = { ml };
+  prevPct = pct;
   if (reduced()) return;
+  const fill = document.querySelector<HTMLElement>('#p-today .h2bar i');
+  if (fill && from !== pct) fill.animate([{ width: from + '%' }, { width: pct + '%' }], { duration: 800, easing: 'cubic-bezier(.2,.8,.2,1)' });
+  if (old && old.ml !== ml) {
+    const bot = document.querySelector<HTMLElement>('#p-today .hbot .ic');
+    bot?.animate([{ transform: 'scale(1) rotate(0)' }, { transform: 'scale(1.22) rotate(-8deg)', offset: .35 }, { transform: 'scale(.96) rotate(3deg)', offset: .7 }, { transform: 'scale(1) rotate(0)' }], { duration: 650, easing: 'ease-out' });
+  }
   if (!old || old.ml !== ml) {
     running = { start: Date.now(), delta: old ? ml - old.ml : 0 };
   }

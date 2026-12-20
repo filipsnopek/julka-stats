@@ -102,10 +102,11 @@ export function renderToday(): void {
   const y=new Date();y.setDate(y.getDate()-1);const yk=dayKey(y),yg=g.get(yk);
   const lf=lastOf(list,'k'),ls=lastOf(list,'s'),tod=timeOfDay(),iv=avgInterval(list);
   // hero: len to hlavné (čas od kŕmenia, ďalšie kŕmenie, dnes); zvyšok je v rozbaľovacích podrobnostiach
-  let botHtml: string,big: string,nextLine: string,detLast='',late=false,barHtml='',lastT='',stCls='',stLab='Zatiaľ nič';
+  let botHtml: string,big: string,nextLine: string,detLast='',late=false,barHtml='',lastT='',stCls='',stLab='Zatiaľ nič',pct=0;
   if(lf){
     const el=Date.now()-+parseT(lf.t),frac=el/(iv*60000),fe=fmtElapsed(el);
     late=frac>=1;
+    pct=Math.round(Math.min(1,frac)*100);
     stCls=late?' st-late':frac>=.8?' st-soon':'';
     stLab=late?'Čas kŕmiť':frac>=.8?'Čoskoro':'V pohode';
     botHtml=bottleImg(1-Math.min(1,frac));
@@ -131,11 +132,11 @@ export function renderToday(): void {
       <div class="hero-flex"><div class="hbot${late?' late':''}">${botHtml}</div><div class="hero-txt">${big}</div></div>
       ${barHtml}<div class="h2tick"><span class="h2lt">${lastT}</span>${nextLine}</div>
       <div class="h2row"><span class="h2day">Dnes <b>${t.ml} ml</b> · ${t.feeds.length}×</span>${cmp}</div>
-      <div class="h2more"${store('heroMore')==='1'?'':' hidden'}>
+      <div class="h2more${store('heroMore')==='1'?'':' closed'}"${store('heroMore')==='1'?'':' inert'}><div class="h2in">
         ${ageLine()?`<div class="greet">${ageLine()}</div>`:''}
         <div class="hds">${detLast}<div class="hd"><small>Obvyklý odstup</small><b>${Math.floor(iv/60)} h ${pad(Math.round(iv%60))} min</b></div></div>
         ${dayStrip(t)}
-      </div>
+      </div></div>
     </div>
     <div class="actions">
       <button class="act feed" data-add="k"><span class="plus" aria-hidden="true">+</span><span class="e">${ic('bottle')}</span><span class="lbl"><small>Pridať</small>kŕmenie</span></button>
@@ -145,7 +146,7 @@ export function renderToday(): void {
     ${supBar(t.items)}
     <h2>Dnešné záznamy</h2>
     <div class="card">${t.items.length||foodRows(tk)?`<ul class="list">${foodRows(tk)}${t.items.slice().reverse().map(rowHtml).join('')}</ul>`:`<div class="empty"><span class="big">${ic('teddy')}</span>Dnes zatiaľ nič nezapísané.<br><small>Prvé kŕmenie pridáš tlačidlom hore.</small></div>`}</div>`;
-  animateBottle(t.ml);
+  animateBottle(t.ml,pct);
 }
 
 export function daySup(d: DayGroup): string {

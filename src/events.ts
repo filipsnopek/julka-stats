@@ -25,7 +25,7 @@ document.addEventListener('click', ev => {
   const t = targetEl(ev)?.closest<HTMLElement>('[data-tab],[data-add],[data-edit],[data-day],[data-addg],[data-editg],[data-addm],[data-editm],[data-gv],[data-sv],[data-addf],[data-editf],[data-sup],[data-msall],[data-hmore],#toastAct,#more');
   if (!t) return;
   if (t.id === 'toastAct') { runToastAction(); return; }
-  if (t.dataset.hmore !== undefined) { ev.preventDefault(); const m = t.closest('.hero')?.querySelector<HTMLElement>('.h2more'); if (m) { m.hidden = !m.hidden; t.setAttribute('aria-expanded', String(!m.hidden)); store('heroMore', m.hidden ? '0' : '1'); } return; }
+  if (t.dataset.hmore !== undefined) { ev.preventDefault(); const m = t.closest('.hero')?.querySelector<HTMLElement>('.h2more'); if (m) { const closed = m.classList.toggle('closed'); m.toggleAttribute('inert', closed); t.setAttribute('aria-expanded', String(!closed)); store('heroMore', closed ? '0' : '1'); } return; }
   if (t.dataset.msall) { S.msAll = !S.msAll; renderMs(); }
   else if (t.dataset.sup) { askSup(t.dataset.sup as SupKey); }
   else if (t.dataset.tab) { markFresh(); S.tab = t.dataset.tab as Tab; render(); window.scrollTo(0, 0); }

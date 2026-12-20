@@ -640,8 +640,10 @@ header h1 .ic{width:1.25em;height:1.25em;vertical-align:-.3em}
 .hero.h2 .h2day .plusml{left:auto;right:0;top:-18px}
 .hero.h2 .h2y{font-size:15px;font-weight:700}.hero.h2 .h2y b{font-weight:900;font-size:16px}
 .hero.h2 .h2y .up,.hero.h2 .hd .up{color:#1f7a4a;font-weight:800}.hero.h2 .h2y .down,.hero.h2 .hd .down{color:#a8461a;font-weight:800}
-.hero.h2 .h2more{margin-top:10px;border-top:1px dashed color-mix(in srgb,var(--hi) 25%,transparent);padding-top:8px}
-.hero.h2 .h2more[hidden]{display:none}
+.hero.h2 .h2more{display:grid;grid-template-rows:1fr;transition:grid-template-rows .3s ease,margin .3s ease;margin-top:10px}
+.hero.h2 .h2more.closed{grid-template-rows:0fr;margin-top:0}
+.hero.h2 .h2in{overflow:hidden;min-height:0;border-top:1px dashed color-mix(in srgb,var(--hi) 25%,transparent);padding-top:8px;transition:opacity .25s}
+.hero.h2 .h2more.closed .h2in{opacity:0;border-top-color:transparent;padding-top:0}
 .hero.h2 .h2more .greet{padding:0;margin:0 0 8px;font-size:14px;font-weight:800}
 .hero.h2 .hds{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:6px}
 .hero.h2 .hd{background:rgba(255,255,255,.7);border-radius:12px;padding:7px 10px;font-size:15px}
@@ -653,6 +655,15 @@ header h1 .ic{width:1.25em;height:1.25em;vertical-align:-.3em}
 .hero.h2.st-late{--hi:#ffdcd5;--chipfg:#ffc9bf;--fill:linear-gradient(90deg,#c5503f,#f0836f);background:linear-gradient(135deg,#4d2420,#753028)}
 .hero.h2 .h2st,.hero.h2 .h2tg{background:rgba(255,255,255,.14)}.hero.h2 .hd{background:rgba(255,255,255,.1)}
 .hero.h2 .h2y .up,.hero.h2 .hd .up{color:#7be0a6}.hero.h2 .h2y .down,.hero.h2 .hd .down{color:#ffb27a}}
+/* Animácie hlavnej karty (pri „znížený pohyb“ ich vypína globálne pravidlo nižšie) */
+.hero.h2 .hbot .ic{animation:hbob 3.8s ease-in-out infinite}
+.hero.h2.st-soon .hbot .ic{animation-duration:2.4s}
+.hero.h2.st-late .hbot .ic{animation:none}
+.hero.h2 .h2st i{animation:hdot 2.6s ease-in-out infinite}
+.hero.h2.st-late .h2st i{animation-duration:1.1s}
+@keyframes hbob{0%,100%{transform:translateY(0)}50%{transform:translateY(-3px)}}
+@keyframes hdot{0%,100%{box-shadow:0 0 0 0 color-mix(in srgb,var(--ac) 55%,transparent)}60%{box-shadow:0 0 0 6px transparent}}
+@media (prefers-reduced-motion:reduce){.hero.h2 .h2more,.hero.h2 .h2in,.hero.h2 .hbot .ic,.hero.h2 .h2st i{animation:none;transition:none}}
 </style>
 </head>
 <body>
