@@ -121,16 +121,16 @@ export function renderToday(): void {
   }
   // porovnanie: koľko bolo celkovo včera o tomto čase
   const nt=nowTime(),ySoFar=yg?sum(yg.feeds.filter(f=>f.t.slice(11)<=nt),f=>f.ml||0):0,dY=t.ml-ySoFar;
-  const cmp=yg&&yg.ml>0?`<div class="hd"><small>Včera o tomto čase</small><b>${ySoFar} ml</b> <span class="${dY>=0?'up':'down'}">${dY>=0?'+':'−'}${Math.abs(dY)}</span></div>`:'';
+  const cmp=yg&&yg.ml>0?`<span class="h2y">včera <b>${ySoFar} ml</b> <span class="${dY>=0?'up':'down'}">${dY>=0?'+':'−'}${Math.abs(dY)}</span></span>`:'';
   const ref=yg&&yg.ml>0?yg.ml:700;
   $('p-today').innerHTML=`
     <div class="card hero h2 ${tod.c}">
       <div class="hero-flex"><div class="hbot${late?' late':''}">${botHtml}</div><div class="hero-txt">${big}</div></div>
       ${barHtml}<div class="h2tick"><span class="h2lt">${lastT}</span>${nextLine}</div>
-      <div class="h2row"><span class="h2day">Dnes <b>${t.ml} ml</b> · ${t.feeds.length}×</span></div>
+      <div class="h2row"><span class="h2day">Dnes <b>${t.ml} ml</b> · ${t.feeds.length}×</span>${cmp}</div>
       <details class="h2more"${store('heroMore')==='1'?' open':''}><summary data-hmore>Podrobnosti</summary>
         ${ageLine()?`<div class="greet">${ageLine()}</div>`:''}
-        <div class="hds">${detLast}${cmp}</div>
+        <div class="hds">${detLast}<div class="hd"><small>Obvyklý odstup</small><b>${Math.floor(iv/60)} h ${pad(Math.round(iv%60))} min</b></div></div>
         ${dayStrip(t)}
       </details>
     </div>
