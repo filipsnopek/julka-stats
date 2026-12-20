@@ -4,35 +4,23 @@ import { ic } from './icons.js';
 const reduced = (): boolean => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 /** Predošlý stav fľašky na „Dnes“, aby sa mlieko dolialo len pri zmene. */
-let prev: { ml: number; frac: number } | null = null;
-
-// rozmery fľašky (rovnaké ako v bottleSvg): mlieko siaha od dna (100) po hladinu, výška = 66 × podiel
-const BOT_H = 66;
-const level = (frac: number): number => BOT_H * Math.max(0.04, Math.min(1, frac));
+let prev: { ml: number } | null = null;
 
 /** Prebiehajúca animácia: pri ďalšom vykreslení (napr. po odpovedi servera) sa obnoví od správneho okamihu. */
-let running: { start: number; dy: number; delta: number } | null = null;
-const MILK_MS = 900, BUBBLE_MS = 1400;
+let running: { start: number; delta: number } | null = null;
+const BUBBLE_MS = 1400;
 
-/** Po vykreslení „Dnes“: mlieko sa plynulo dolieva na novú hladinu a pri pridaní vyskočí „+N ml“. */
-export function animateBottle(ml: number, frac: number): void {
+/** Po vykreslení „Dnes“: pri pridaní kŕmenia vyskočí „+N ml“. */
+export function animateBottle(ml: number): void {
   const old = prev;
-  prev = { ml, frac };
+  prev = { ml };
   if (reduced()) return;
   if (!old || old.ml !== ml) {
-    running = { start: Date.now(), dy: level(frac) - level(old ? old.frac : 0), delta: old ? ml - old.ml : 0 };
+    running = { start: Date.now(), delta: old ? ml - old.ml : 0 };
   }
   if (!running) return;
   const elapsed = Date.now() - running.start;
   if (elapsed >= BUBBLE_MS) { running = null; return; }
-  const milk = document.querySelector<SVGElement>('#p-today .hbot .milk');
-  if (milk && elapsed < MILK_MS) {
-    const a = milk.animate(
-      [{ transform: `translateY(${running.dy}px)` }, { transform: 'translateY(0)' }],
-      { duration: MILK_MS, easing: 'cubic-bezier(.2,.8,.2,1)' },
-    );
-    a.currentTime = elapsed;
-  }
   const card = document.querySelector<HTMLElement>('#p-today .hero-side');
   if (card && running.delta > 0) {
     const b = document.createElement('span');

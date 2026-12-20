@@ -82,17 +82,9 @@ export function fmtElapsed(ms: number): {big:string;unit:string} {
 }
 export function timeOfDay(): {c:string;sky:string;g:string} {const h=new Date().getHours();
   return h>=5&&h<10?{c:'morning',sky:ic('sunrise'),g:'Dobré ráno'}:h>=10&&h<18?{c:'day',sky:ic('g_ui_den'),g:'Dobrý deň'}:h>=18&&h<22?{c:'evening',sky:ic('sunset'),g:'Dobrý večer'}:{c:'night',sky:ic('moon'),g:'Dobrú noc'}}
-export function bottleSvg(frac: number, cid = 'bc'): string {
-  const f=Math.max(.04,Math.min(1,frac)),top=34,bot=100,h=(bot-top)*f,y=bot-h;
-  const marks=[0,1,2,3].map(i=>`<line x1="38" x2="${i%2?44:48}" y1="${top+(bot-top)*i/4+(bot-top)/8}" y2="${top+(bot-top)*i/4+(bot-top)/8}" stroke="var(--feed)" stroke-width="1.4" opacity=".55"/>`).join('');
-  return `<svg class="bottle" viewBox="0 0 60 110" aria-hidden="true">
-    <defs><clipPath id="${cid}"><rect x="10" y="${top}" width="40" height="${bot-top}" rx="9"/></clipPath></defs>
-    <path d="M24 6c0-3 2-5 6-5s6 2 6 5v8H24z" fill="var(--poop)" opacity=".85"/>
-    <rect x="17" y="13" width="26" height="9" rx="3" fill="var(--feed)"/>
-    <rect x="13" y="21" width="34" height="14" rx="5" fill="var(--feed)" opacity=".85"/>
-    <rect x="10" y="${top}" width="40" height="${bot-top}" rx="9" fill="var(--feed-soft)" stroke="var(--feed)" stroke-width="2"/>
-    <g clip-path="url(#${cid})"><g class="milk"><rect x="10" y="${y}" width="40" height="${h+2}" fill="var(--milk)"/>
-      <path d="M10 ${y}q5-4 10 0t10 0t10 0t10 0v3H10z" fill="var(--milk)"/></g></g>${marks}</svg>`;
+/** Fľaška v hlavnej karte: štyri obrázky podľa toho, koľko z intervalu medzi kŕmeniami ešte ostáva (1 = plná). */
+export function bottleImg(frac: number): string {
+  return ic(frac>.75?'g_ui_flasaplna':frac>.4?'g_ui_flasapolovica':frac>.1?'g_ui_flasaskoroprazdna':'g_ui_flasaprazdna');
 }
 export function ageLine(): string {
   const st=S.growth.settings||{};if(!st.birth)return'';
@@ -114,7 +106,7 @@ export function renderToday(): void {
   if(lf){
     const el=Date.now()-+parseT(lf.t),frac=el/(iv*60000),fe=fmtElapsed(el);
     late=frac>=1;
-    botHtml=bottleSvg(1-Math.min(1,frac),'bh');
+    botHtml=bottleImg(1-Math.min(1,frac));
     const nx=new Date(+parseT(lf.t)+iv*60000);
     const nextLine=late?`<div class="hl2 late">${ic('bottle')}<span>Už je čas na kŕmenie</span></div>`
       :`<div class="hl2"><span class="npill"><svg class="ic nclk" viewBox="0 0 32 32" aria-hidden="true"><path d="M7 7 4 10M25 7l3 3" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" fill="none"/><circle cx="16" cy="17" r="9.5" fill="#fff" stroke="currentColor" stroke-width="2.6"/><path d="M16 11.5V17l3.6 2.4" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" fill="none"/></svg><span>~<b>${pad(nx.getHours())}:${pad(nx.getMinutes())}</b></span></span></div>`;
@@ -123,7 +115,7 @@ export function renderToday(): void {
       ${lf.t.slice(0,10)!==tk?`<div class="hero-sub">${dayLabel(lf.t.slice(0,10)).big}</div>`:''}
       ${nextLine}`;
   }else{
-    botHtml=bottleSvg(0,'bh');
+    botHtml=bottleImg(0);
     txt=`<div class="hero-main">zatiaľ nič</div>`;
   }
   // porovnanie: koľko bolo celkovo včera o tomto čase
@@ -144,7 +136,7 @@ export function renderToday(): void {
     ${supBar(t.items)}
     <h2>Dnešné záznamy</h2>
     <div class="card">${t.items.length||foodRows(tk)?`<ul class="list">${foodRows(tk)}${t.items.slice().reverse().map(rowHtml).join('')}</ul>`:`<div class="empty"><span class="big">${ic('teddy')}</span>Dnes zatiaľ nič nezapísané.<br><small>Prvé kŕmenie pridáš tlačidlom hore.</small></div>`}</div>`;
-  animateBottle(t.ml,lf?1-Math.min(1,(Date.now()-+parseT(lf.t))/(iv*60000)):0);
+  animateBottle(t.ml);
 }
 
 export function daySup(d: DayGroup): string {
