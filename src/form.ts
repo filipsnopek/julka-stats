@@ -124,15 +124,19 @@ export function askSup(k: SupKey): void {
   const x = SUPS.find(v => v.k === k);
   if (!x || S.supBusy.has(k)) return;
   $('supTxt').innerHTML = `<span class="se">${x.e}</span><span></span>`;
-  $('supTxt').lastElementChild!.textContent = `${x.n} · ${nowTime()}`;
+  $('supTxt').lastElementChild!.textContent = x.n;
+  $<HTMLInputElement>('supDate').value = todayKey(); $<HTMLInputElement>('supTime').value = nowTime(); $('supErr').textContent = '';
+  syncDates();
   $<HTMLInputElement>('supNote').value = '';
   $<HTMLDialogElement>('supDlg').dataset.k = k;
   $<HTMLDialogElement>('supDlg').showModal();
+  if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
 }
 export async function logSup(k: SupKey): Promise<void> {
   const x=SUPS.find(v=>v.k===k);if(!x||S.supBusy.has(k))return;
   S.supBusy.add(k);
-  const id=uid(),e: EntryInput={type:'o',t:todayKey()+' '+nowTime(),ml:null,note:cleanTxt($<HTMLInputElement>('supNote').value,200),who:S.who,sup:[k]};
+  const d=$<HTMLInputElement>('supDate').value||todayKey(),tm=$<HTMLInputElement>('supTime').value||nowTime();
+  const id=uid(),e: EntryInput={type:'o',t:d+' '+tm,ml:null,note:cleanTxt($<HTMLInputElement>('supNote').value,200),who:S.who,sup:[k]};
   const tmp: Entry=Object.assign({id:'tmp'+(++S.tmpN)},e);S.temps.push(tmp);render();
   const st=await mutate('addEntry',Object.assign({id},e));
   S.temps=S.temps.filter(t=>t!==tmp);S.supBusy.delete(k);

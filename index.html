@@ -865,6 +865,8 @@ header #who{padding:3px;min-height:36px}header .chip.gear{width:38px;height:38px
 <dialog id="supDlg" aria-labelledby="supTitle"><form class="sheet" id="supForm" method="dialog">
   <h3 id="supTitle">Zapísať doplnok?</h3>
   <p id="supTxt" style="margin:0 0 12px;display:flex;align-items:center;gap:10px;font-weight:800;font-size:18px"></p>
+  <div class="two f"><div><label for="supDate">Dátum</label><input type="date" id="supDate"></div><div><label for="supTime">Čas</label><input type="time" id="supTime"></div></div>
+  <div class="err" id="supErr" role="alert"></div>
   <div class="f" style="margin-bottom:14px"><label for="supNote">Poznámka, napr. dávka (nepovinné)</label><input id="supNote" type="text" maxlength="200" autocomplete="off" placeholder="napr. 5 kvapiek"></div>
   <div class="actions2"><button type="button" class="btn" id="supCancel">Zrušiť</button><button type="submit" class="btn primary" id="supOk">Zapísať</button></div>
 </form></dialog>
