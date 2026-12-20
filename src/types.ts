@@ -76,6 +76,8 @@ export type MilestoneInput = Omit<Milestone, 'id'> & { id?: string };
 
 export interface Session {
   token: string;
+  /** adresa profilovej fotky z Google účtu (môže chýbať) */
+  picture?: string;
   /** čas vypršania (ms) */
   exp: number;
   email?: string;

@@ -86,7 +86,8 @@ function login_(idToken) {
   const payload = Utilities.base64EncodeWebSafe(
     JSON.stringify({ e: String(t.email).toLowerCase(), n: String(t.given_name || t.name || '').slice(0, 40), x: exp }),
     Utilities.Charset.UTF_8);
-  return { token: payload + '.' + sign_(payload), email: String(t.email).toLowerCase(), name: String(t.given_name || t.name || ''), exp: exp };
+  return { token: payload + '.' + sign_(payload), email: String(t.email).toLowerCase(), name: String(t.given_name || t.name || ''), exp: exp,
+    picture: /^https:\/\/[a-z0-9.-]+\.googleusercontent\.com\//i.test(String(t.picture || '')) ? String(t.picture) : '' };
 }
 
 /** Overí prístupový kľúč (podpis, platnosť, zoznam povolených e-mailov). */

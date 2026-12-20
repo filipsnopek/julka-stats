@@ -664,13 +664,15 @@ header h1 .ic{width:1.25em;height:1.25em;vertical-align:-.3em}
 @keyframes hbob{0%,100%{transform:translateY(0)}50%{transform:translateY(-3px)}}
 @keyframes hdot{0%,100%{box-shadow:0 0 0 0 color-mix(in srgb,var(--ac) 55%,transparent)}60%{box-shadow:0 0 0 6px transparent}}
 @media (prefers-reduced-motion:reduce){.hero.h2 .h2more,.hero.h2 .h2in,.hero.h2 .hbot .ic,.hero.h2 .h2st i{animation:none;transition:none}}
+.chip .avatar{width:22px;height:22px;border-radius:50%;object-fit:cover;display:block;box-shadow:0 0 0 1.5px var(--line)}
+#whoPic{display:inline-flex;align-items:center}
 </style>
 </head>
 <body>
 <header><div class="wrap">
   <h1><span data-ic="bottle"></span> Julkine štatistiky</h1>
   <button class="chip" id="sync" aria-label="Obnoviť údaje"><span class="dot" id="dot"></span><span id="syncTxt">načítavam…</span></button>
-  <button class="chip" id="who" aria-label="Zmeniť meno"><span data-ic="user"></span> <span id="whoTxt">?</span></button>
+  <button class="chip" id="who" aria-label="Zmeniť meno"><span id="whoPic"></span> <span id="whoTxt">?</span></button>
   <button class="chip gear" id="gear" aria-label="Nastavenia"><span data-ic="gear"></span></button>
 </div></header>
 
