@@ -65,6 +65,12 @@
    try{body={ok:true,data:q.fn==='getState'?st():api[q.fn](q.arg)}}catch(e){body={ok:false,error:e.message}}
    res(new Response(JSON.stringify(body),{status:200,headers:{'Content-Type':'application/json'}}))},300));
  };
- window.addEventListener('DOMContentLoaded',()=>{const b=document.createElement('div');b.textContent='NÁHĽAD – testovacie dáta (neukladá sa)';
+ window.addEventListener('DOMContentLoaded',()=>{
+  const sw=document.createElement('div');sw.style.cssText='position:fixed;bottom:88px;left:8px;z-index:99;display:flex;gap:4px;background:#fff;border:2px solid #e8590c;border-radius:99px;padding:3px;font:700 12px system-ui';
+  sw.innerHTML='<span style="padding:4px 6px;color:#e8590c">Vek:</span>';
+  [['2 mesiace',56],['7 mesiacov',215]].forEach(([l,days],i)=>{const b=document.createElement('button');b.textContent=l;b.style.cssText='border:0;border-radius:99px;padding:4px 10px;font:inherit;cursor:pointer;background:'+(i?'#fff':'#e8590c')+';color:'+(i?'#e8590c':'#fff');
+   b.onclick=()=>{settings.birth=dk(new Date(now.getFullYear(),now.getMonth(),now.getDate()-days));[...sw.querySelectorAll('button')].forEach(x=>{x.style.background='#fff';x.style.color='#e8590c'});b.style.background='#e8590c';b.style.color='#fff';document.getElementById('sync').click()};sw.appendChild(b)});
+  document.body.appendChild(sw);
+const b=document.createElement('div');b.textContent='NÁHĽAD – testovacie dáta (neukladá sa)';
   b.style.cssText='position:fixed;top:0;left:0;right:0;z-index:99;background:#e8590c;color:#fff;font:700 11px system-ui;text-align:center;padding:2px;pointer-events:none';document.body.appendChild(b)});
 })();

@@ -6,7 +6,7 @@ import { toast } from './toast.js';
 import { $, esc } from './util.js';
 
 /** Ikony na výber pre nový doplnok alebo liek. */
-const PICK = ['pill', 'sun', 'probio', 'wind', 'milk', 'bottle', 'cross', 'heart', 'star', 'g_ockovanie', 'g_lekar', 'drop2'].filter(k => k !== 'drop2');
+const PICK = ['pill', 'g_ui_vitamind', 'g_ui_probiotika', 'g_ui_simetikon', 'g_ui_kvapky', 'g_ui_lyzicka', 'g_ui_mlieko', 'g_ui_srdce', 'g_ui_hviezdicka', 'g_ockovanie', 'g_lekar'];
 let picked = 'pill';
 
 function listHtml(): string {

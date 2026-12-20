@@ -1,3 +1,5 @@
+import { foodRows, solidsCard } from './foods.js';
+import { stage } from './stage.js';
 import { animateBottle } from './anim.js';
 import { ageD, fmtAge } from './growth.js';
 import { SUPS, SUPS_ALL, ic } from './icons.js';
@@ -79,7 +81,7 @@ export function fmtElapsed(ms: number): {big:string;unit:string} {
   return{big:Math.floor(m/1440)+' d',unit:Math.floor(m%1440/60)+' hod'};
 }
 export function timeOfDay(): {c:string;sky:string;g:string} {const h=new Date().getHours();
-  return h>=5&&h<10?{c:'morning',sky:ic('sunrise'),g:'Dobré ráno'}:h>=10&&h<18?{c:'day',sky:ic('sun'),g:'Dobrý deň'}:h>=18&&h<22?{c:'evening',sky:ic('sunset'),g:'Dobrý večer'}:{c:'night',sky:ic('moon'),g:'Dobrú noc'}}
+  return h>=5&&h<10?{c:'morning',sky:ic('sunrise'),g:'Dobré ráno'}:h>=10&&h<18?{c:'day',sky:ic('g_ui_den'),g:'Dobrý deň'}:h>=18&&h<22?{c:'evening',sky:ic('sunset'),g:'Dobrý večer'}:{c:'night',sky:ic('moon'),g:'Dobrú noc'}}
 export function bottleSvg(frac: number, cid = 'bc'): string {
   const f=Math.max(.04,Math.min(1,frac)),top=34,bot=100,h=(bot-top)*f,y=bot-h;
   const marks=[0,1,2,3].map(i=>`<line x1="38" x2="${i%2?44:48}" y1="${top+(bot-top)*i/4+(bot-top)/8}" y2="${top+(bot-top)*i/4+(bot-top)/8}" stroke="var(--feed)" stroke-width="1.4" opacity=".55"/>`).join('');
@@ -138,9 +140,10 @@ export function renderToday(): void {
       <button class="act feed" data-add="k"><span class="plus" aria-hidden="true">+</span><span class="e">${ic('bottle')}</span><span class="lbl"><small>Pridať</small>kŕmenie</span></button>
       <button class="act poop" data-add="s"><span class="plus" aria-hidden="true">+</span><span class="e">${ic('poop')}</span><span class="lbl"><small>Pridať</small>stolicu</span></button>
     </div>
+    ${stage()==='solids'?solidsCard():''}
     ${supBar(t.items)}
     <h2>Dnešné záznamy</h2>
-    <div class="card">${t.items.length?`<ul class="list">${t.items.slice().reverse().map(rowHtml).join('')}</ul>`:`<div class="empty"><span class="big">${ic('teddy')}</span>Dnes zatiaľ nič nezapísané.<br><small>Prvé kŕmenie pridáš tlačidlom hore.</small></div>`}</div>`;
+    <div class="card">${t.items.length||foodRows(tk)?`<ul class="list">${foodRows(tk)}${t.items.slice().reverse().map(rowHtml).join('')}</ul>`:`<div class="empty"><span class="big">${ic('teddy')}</span>Dnes zatiaľ nič nezapísané.<br><small>Prvé kŕmenie pridáš tlačidlom hore.</small></div>`}</div>`;
   animateBottle(t.ml,lf?1-Math.min(1,(Date.now()-+parseT(lf.t))/(iv*60000)):0);
 }
 
@@ -166,7 +169,7 @@ export function renderHist(): void {
         <span class="pill k">${d.ml} ml</span><span class="pill k">${d.feeds.length}×${ic('bottle')}</span><span class="pill s">${d.poops.length}×${ic('poop')}</span>
         <span class="chev" aria-hidden="true">▸</span></button>
         ${daySup(d)}
-        ${open?`<div class="daybody"><ul class="list">${d.items.slice().reverse().map(rowHtml).join('')}</ul></div>`:''}</div>`}).join('')
+        ${open?`<div class="daybody"><ul class="list">${foodRows(d.key)}${d.items.slice().reverse().map(rowHtml).join('')}</ul></div>`:''}</div>`}).join('')
       :'<div class="card empty">Zatiaľ žiadne záznamy.</div>'}
     ${keys.length>shown.length?`<button class="btn block" id="more">Zobraziť starších (${keys.length-shown.length} dní)</button>`:''}`;
 }

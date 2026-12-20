@@ -34,7 +34,7 @@ export function growthBar(v: number, i: number, age: number): string {
   const pc=Math.max(1,Math.min(99,pctOf(v,i,age)));
   const pos=Math.max(5,Math.min(95,pc));
   const zone=pc<15?['pod priemerom','lo']:pc>85?['nad priemerom','hi']:['v norme','ok'];
-  return`<div class="gbar" role="img" aria-label="Percentil P${pc}, ${zone[0]}"><span class="gpct" style="left:${pos}%">P${pc}</span><span class="gmid"></span><span class="gbear" style="left:${pos}%">${ic('teddy')}</span></div>
+  return`<div class="gbar" role="img" aria-label="Percentil P${pc}, ${zone[0]}"><span class="gpct" style="left:${pos}%">P${pc}</span><span class="gmid"></span><span class="gbear" style="left:${pos}%">${ic('g_ui_medvedikhlava')}</span></div>
     <div class="gscale"><span>málo</span><span>priemer</span><span>veľa</span></div>
     <span class="gpill ${zone[1]}">${zone[0]}</span>`;
 }

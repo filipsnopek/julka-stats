@@ -6,6 +6,7 @@ import { paintSups } from './supmgr.js';
 import { toast } from './toast.js';
 import { $, errMsg } from './util.js';
 import { askName, markTheme } from './who.js';
+import { getStageMode, setStageMode, type StageMode } from './stage.js';
 import { syncDates } from './datefield.js';
 
 interface BackupInfo { ok: boolean; last?: string; count?: number; error?: string }
@@ -31,7 +32,10 @@ async function loadBackup(): Promise<void> {
   try { paintBackup(await call<BackupInfo>('backupStatus', undefined)); } catch { paintBackup(null); }
 }
 
+function markStage(): void { document.querySelectorAll<HTMLElement>('#stageSel button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.st === getStageMode()))); }
+
 export function openSettings(): void {
+  markStage();
   fillBaby();
   paintSups();
   markTheme();
@@ -41,6 +45,7 @@ export function openSettings(): void {
 }
 
 export function initSettings(): void {
+  document.querySelectorAll<HTMLElement>('#stageSel button').forEach(b => b.onclick = () => { setStageMode(b.dataset.st as StageMode); markStage(); render(); });
   $('setClose').onclick = () => $<HTMLDialogElement>('setDlg').close();
   $('setWho').onclick = () => { $<HTMLDialogElement>('setDlg').close(); askName(); };
   $('setBaby').addEventListener('submit', ev => {

@@ -125,7 +125,7 @@ export function welcome(name: string): void {
   const d = document.createElement('div');
   d.className = 'hello';
   d.setAttribute('aria-hidden', 'true');
-  d.innerHTML = `<span class="hbear">${ic('teddy')}</span><span class="hbub"></span>`;
+  d.innerHTML = `<span class="hbear">${ic('g_ui_medvedikhlava')}</span><span class="hbub"></span>`;
   d.lastElementChild!.textContent = name ? `Ahoj, ${name}!` : 'Ahoj!';
   document.body.appendChild(d);
   const a = d.animate(

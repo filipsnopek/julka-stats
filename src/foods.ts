@@ -17,6 +17,15 @@ const norm = (v: string): string => v.normalize('NFD').replace(/[\u0300-\u036f]/
 const fDlg = (): HTMLDialogElement => $<HTMLDialogElement>('fDlg');
 
 
+/** Riadky príkrmov z daného dňa (do zoznamu záznamov na Dnes a v Histórii). Príkrm nemá čas, preto ide navrch. */
+export function foodRows(day: string): string {
+  return S.foods.filter(f => f.d === day).map(f => {
+    const r = REACT[f.r] || REACT.ok, meta = [esc(f.who || ''), esc(f.note)].filter(Boolean).join(' · ');
+    return `<li><button type="button" class="row${String(f.id).startsWith('tmp') ? ' pending' : ''}" data-editf="${esc(f.id)}"><span class="ico o" style="background:var(--feed-soft)">${ic('g_kasa')}</span>
+      <span class="rmain"><b>${esc(f.name)}</b><small>príkrm${meta ? ' · ' + meta : ''}</small></span><span class="pill fr ${r.cls}">${r.n}</span></button></li>`;
+  }).join('');
+}
+
 /** Pohľad Príkrmy v Štatistikách. */
 export function statsP(): string {
   const list = [...S.foods].sort((a, b) => (a.d === b.d ? (a.id < b.id ? 1 : -1) : a.d < b.d ? 1 : -1));
@@ -34,6 +43,21 @@ export function statsP(): string {
     <div class="card stat"><small>S reakciou</small><b>${bad}</b><span>bruško alebo vyrážka</span></div></div>
     ${list.length ? `<div class="card" style="margin-top:12px"><ul class="list">${rows}</ul></div>`
       : '<p class="sub" style="margin:14px 4px">Zatiaľ nič. Príkrmy sa zvyčajne začínajú okolo 6. mesiaca. Zapíš sem každú novú potravinu a ako ju dieťatko prijalo.</p>'}`;
+}
+
+/** Karta príkrmov na obrazovke Dnes (zobrazuje sa od 6. mesiaca). */
+export function solidsCard(): string {
+  const tk = todayKey(), list = S.foods;
+  const names = new Set(list.map(f => norm(f.name)));
+  const today = list.filter(f => f.d === tk);
+  const last = [...list].sort((a, b) => (a.d === b.d ? (a.id < b.id ? 1 : -1) : a.d < b.d ? 1 : -1))[0];
+  const dd = last ? Math.round((+new Date(tk) - +new Date(last.d)) / 864e5) : 0;
+  const when = !last ? '' : dd <= 0 ? 'dnes' : dd === 1 ? 'včera' : 'pred ' + dd + ' dňami';
+  const sub = last ? `Vyskúšané: ${names.size} · naposledy ${esc(last.name)} (${when})` : 'Zatiaľ nič vyskúšané';
+  const chips = today.length ? `<div class="sol-chips">${today.map(f => `<button type="button" class="sol-chip ${REACT[f.r]?.cls || ''}" data-editf="${esc(f.id)}">${esc(f.name)}</button>`).join('')}</div>` : '';
+  return `<div class="card solids"><div class="sol-h"><span class="ico o" style="background:var(--feed-soft)">${ic('g_kasa')}</span>
+    <span class="rmain"><b>Príkrmy</b><small>${sub}</small></span>
+    <button type="button" class="btn primary sm" data-addf>＋ Príkrm</button></div>${chips}</div>`;
 }
 
 function paintReact(): void {

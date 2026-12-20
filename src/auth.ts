@@ -26,7 +26,7 @@ function loadGis(): Promise<void> {
   }));
 }
 export async function showLogin(msg?: string): Promise<void> {
-  $('login').hidden=false;$('lerr').textContent=msg||'';$('lbig').innerHTML=ic('teddy');
+  $('login').hidden=false;$('lerr').textContent=msg||'';$('lbig').innerHTML=ic('g_ui_appka');
   if(/SEM_/.test(CFG.clientId||'')||/SEM_/.test(CFG.apiUrl||'')){$('lerr').textContent='V súbore config.js ešte chýba adresa aplikácie alebo Client ID.';return}
   if(!/^[\w.-]+\.apps\.googleusercontent\.com$/.test(CFG.clientId||'')){$('lerr').textContent='Client ID v config.js vyzerá nesprávne (má končiť na .apps.googleusercontent.com, bez medzier a úvodzoviek navyše).';return}
   try{
