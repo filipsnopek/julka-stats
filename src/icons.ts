@@ -1,8 +1,9 @@
-import type { SupKey } from './types.js';
+import type { Sup, SupKey } from './types.js';
 import { $ } from './util.js';
 
 /* ---------- vlastné ikonky (SVG, 32×32) ---------- */
 export const ICONS={
+gear:'<g stroke="#8a7f9a" stroke-width="5" stroke-linecap="butt"><path d="M16 4.500v4M16 23.500v4M4.500 16h4M23.500 16h4M7.900 7.900l2.800 2.800M21.300 21.300l2.800 2.800M24.100 7.900l-2.800 2.800M10.700 21.300l-2.800 2.800"/></g><path fill="#8a7f9a" fill-rule="evenodd" d="M16 6.500a9.500 9.500 0 1 0 0 19 9.500 9.500 0 0 0 0-19zm0 6a3.500 3.500 0 1 1 0 7 3.500 3.500 0 0 1 0-7z"/>',
 bottle:'<rect x="13" y="2.5" width="6" height="5.5" rx="3" fill="#ffab4a"/><rect x="10" y="7" width="12" height="5" rx="2.2" fill="#3f9be0"/><rect x="8" y="11" width="16" height="18.5" rx="5.5" fill="#dff0fd" stroke="#3f9be0" stroke-width="2"/><path d="M9 19.5h14v4a5 5 0 0 1-5 5h-4a5 5 0 0 1-5-5z" fill="#fffaf0"/><path d="M19.5 15h3M19.5 18.5h3" stroke="#3f9be0" stroke-width="1.6" stroke-linecap="round"/>',
 poop:'<ellipse cx="16" cy="24.5" rx="12" ry="5" fill="#b9733a"/><ellipse cx="16" cy="17.5" rx="9" ry="5.2" fill="#c8844a"/><ellipse cx="16" cy="11.5" rx="6" ry="4.4" fill="#d89a5c"/><path d="M16 3.5c2.6 1.4 3 3.6 1.4 5.2-1.2 1-3.4.5-3.4-1.4 0-1.5 1-2.8 2-3.8z" fill="#d89a5c"/><circle cx="12.6" cy="19" r="1.5" fill="#3a2f4a"/><circle cx="19.4" cy="19" r="1.5" fill="#3a2f4a"/><path d="M13.6 22.2q2.4 2 4.8 0" fill="none" stroke="#3a2f4a" stroke-width="1.4" stroke-linecap="round"/><path d="M11 9.5q1.5-1 3-.8" fill="none" stroke="#f3cf9a" stroke-width="1.4" stroke-linecap="round"/>',
 home:'<path d="M3.5 15.5 16 4.5l12.5 11" fill="none" stroke="#ff7fa6" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/><path d="M6.5 15v11.5a2 2 0 0 0 2 2h15a2 2 0 0 0 2-2V15L16 7z" fill="#ffe2a0"/><rect x="13" y="18" width="6" height="10.5" rx="3" fill="#6bbcf0"/><circle cx="17.6" cy="23.5" r=".9" fill="#fff"/>',
@@ -59,4 +60,15 @@ vlocka:'<g fill="none" stroke="#5bb4e8" stroke-width="2.400" stroke-linecap="rou
 ruka:'<path d="M9 17V8.500a1.800 1.800 0 0 1 3.600 0V14M12.600 14V6.500a1.800 1.800 0 0 1 3.600 0V14M16.200 14V7.500a1.800 1.800 0 0 1 3.600 0V15M19.800 15v-4a1.800 1.800 0 0 1 3.600 0v8c0 5-3.500 9-8 9-3.500 0-5.500-2-7.500-5L5 18.500c-.8-1.500 1-3 2.500-1.800L9 18" fill="#f3cf9a" stroke="#c8844a" stroke-width="1.600" stroke-linejoin="round"/>'
 };
 export const ic=(n:string):string=>n.startsWith('g_')?`<svg class="ic ic-img" viewBox="0 0 32 32" aria-hidden="true"><image href="ms/${n.slice(2)}.webp" width="32" height="32"/></svg>`:`<svg class="ic ic-${n}" viewBox="0 0 32 32" aria-hidden="true">${(ICONS as Record<string,string>)[n]||''}</svg>`;
-export const SUPS: {k:SupKey;e:string;n:string}[]=[{k:'d',e:ic('sun'),n:'Vitamín D'},{k:'p',e:ic('probio'),n:'Probiotiká'},{k:'s',e:ic('wind'),n:'Simetikón'}];
+export interface SupItem {k:SupKey;e:string;n:string;i:string}
+const SUP_BASE: Sup[]=[{k:'d',n:'Vitamín D',i:'sun'},{k:'p',n:'Probiotiká',i:'probio'},{k:'s',n:'Simetikón',i:'wind'}];
+/** Aktívne doplnky (ponuka na Dnes, v štatistikách a vo formulári). Pole sa mení na mieste, importy ostávajú platné. */
+export const SUPS: SupItem[]=[];
+/** Všetky vrátane skrytých – na zobrazenie histórie. */
+export const SUPS_ALL: SupItem[]=[];
+export function setSups(list: Sup[]): void {
+  const mk=(x: Sup): SupItem=>({k:x.k,n:x.n,i:x.i,e:ic(x.i&&(x.i in ICONS||x.i.startsWith('g_'))?x.i:'pill')});
+  SUPS.length=0;SUPS_ALL.length=0;
+  (list&&list.length?list:SUP_BASE).forEach(x=>{const m=mk(x);SUPS_ALL.push(m);if(x.a!==false)SUPS.push(m)});
+}
+setSups(SUP_BASE);

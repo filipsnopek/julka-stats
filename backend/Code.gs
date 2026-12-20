@@ -8,8 +8,11 @@
 
 const SHEET_NAME = 'Záznamy';
 const HEADERS = ['ID', 'Čas', 'Typ', 'ml', 'Kto', 'Poznámka', 'Doplnky', 'Upravil', 'Upravené'];
-// Doplnky podané pri kŕmení: kľúč -> názov v tabuľke
-const SUP = { d: 'Vitamín D', p: 'Probiotiká', s: 'Simetikón' };
+// Doplnky a lieky: zoznam je v hárku "Doplnky" (kľúč, názov, ikona, aktívny). Základ: vitamín D, probiotiká, simetikón.
+const SUP_SHEET = 'Doplnky';
+const SUP_HEADERS = ['Kľúč', 'Názov', 'Ikona', 'Aktívny'];
+const SUP_DEFAULT = [['d', 'Vitamín D', 'sun', 'áno'], ['p', 'Probiotiká', 'probio', 'áno'], ['s', 'Simetikón', 'wind', 'áno']];
+const SUP_MAX = 14;
 const TYPE_TO_TEXT = { k: 'kŕmenie', s: 'stolica', o: 'doplnok' };
 const TEXT_TO_TYPE = { 'kŕmenie': 'k', 'stolica': 's', 'doplnok': 'o' };
 const GROWTH_SHEET = 'Rast';
@@ -137,7 +140,8 @@ function state_() {
   let me = '';
   if (typeof CALLER_ !== 'undefined' && CALLER_) me = CALLER_; // e-mail prihláseného používateľa (nastavuje Api.gs)
   else { try { me = Session.getActiveUser().getEmail() || ''; } catch (err) {} }
-  return { entries: readAll_(), growth: readGrowth_(), ms: readMs_(), me: me };
+  SUP_CACHE_ = null;
+  return { entries: readAll_(), growth: readGrowth_(), ms: readMs_(), sups: readSups_(), me: me };
 }
 
 function ss_() {
@@ -219,7 +223,7 @@ function clean_(e) {
     if (!isFinite(ml) || ml <= 0 || ml > 500) throw new Error('Množstvo mlieka musí byť 1 – 500 ml.');
   }
   const sup = (e.type === 'k' || e.type === 'o') && Array.isArray(e.sup)
-    ? e.sup.filter(function (k, i, a) { return SUP[k] && a.indexOf(k) === i; }) : [];
+    ? e.sup.filter(function (k, i, a) { return supMap_()[k] && a.indexOf(k) === i; }) : [];
   if (e.type === 'o' && !sup.length) throw new Error('Vyber aspoň jeden doplnok.');
   return {
     t: String(e.t),
@@ -232,12 +236,104 @@ function clean_(e) {
 }
 
 function supToText_(arr) {
-  return (arr || []).map(function (k) { return SUP[k]; }).join(', ');
+  const m = supMap_();
+  return (arr || []).map(function (k) { return m[k]; }).filter(Boolean).join(', ');
 }
 
 function supFromText_(v) {
-  const txt = String(v || '').toLowerCase();
-  return Object.keys(SUP).filter(function (k) { return txt.indexOf(SUP[k].toLowerCase()) !== -1; });
+  const parts = String(v || '').split(',').map(function (x) { return x.trim().toLowerCase(); });
+  const m = supMap_();
+  return Object.keys(m).filter(function (k) { return parts.indexOf(m[k].toLowerCase()) !== -1; });
+}
+
+// ---------------------------------------------------------------- zoznam doplnkov a liekov
+
+let SUP_CACHE_ = null;
+
+function supSheet_(ss) {
+  let sh = ss.getSheetByName(SUP_SHEET);
+  if (!sh) {
+    sh = ss.insertSheet(SUP_SHEET);
+    sh.getRange('A:D').setNumberFormat('@');
+    sh.getRange(1, 1, 1, SUP_HEADERS.length).setValues([SUP_HEADERS]).setFontWeight('bold');
+    sh.getRange(2, 1, SUP_DEFAULT.length, 4).setValues(SUP_DEFAULT);
+    sh.setColumnWidth(2, 200);
+  }
+  return sh;
+}
+
+/** [{k, n, i, a}] – všetky doplnky vrátane skrytých (a = aktívny). */
+function readSups_() {
+  if (SUP_CACHE_) return SUP_CACHE_;
+  const sh = supSheet_(ss_());
+  const n = sh.getLastRow() - 1;
+  const out = [];
+  if (n >= 1) {
+    sh.getRange(2, 1, n, 4).getValues().forEach(function (r) {
+      const k = String(r[0] || '').trim(), name = textCell_(r[1]);
+      if (!/^[a-z0-9]{1,16}$/.test(k) || !name) return;
+      out.push({ k: k, n: name, i: /^[a-z0-9_]{2,24}$/.test(String(r[2])) ? String(r[2]) : 'pill', a: String(r[3]).trim().toLowerCase() !== 'nie' });
+    });
+  }
+  SUP_CACHE_ = out;
+  return out;
+}
+
+function supMap_() {
+  const m = {};
+  readSups_().forEach(function (x) { m[x.k] = x.n; });
+  return m;
+}
+
+/** Porovnávací tvar názvu: bez diakritiky, malé písmená, jedna medzera (Probiotika = probiotiká). */
+function normName_(v) {
+  return String(v).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/\s+/g, ' ').trim();
+}
+
+function slugKey_(name) {
+  let s = String(name).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]/g, '').slice(0, 10);
+  return s || 'dop';
+}
+
+/** s = {name, icon}. Rovnaký názov už existuje: skrytý sa znova zapne. */
+function addSup(s) {
+  return withLock_(function () {
+    const name = cleanText_(String((s && s.name) || '').replace(/,/g, ' '), 30);
+    if (!name) throw new Error('Napíš názov.');
+    const icon = /^[a-z0-9_]{2,24}$/.test(String(s && s.icon)) ? String(s.icon) : 'pill';
+    SUP_CACHE_ = null;
+    const list = readSups_();
+    const sh = supSheet_(ss_());
+    const same = list.filter(function (x) { return normName_(x.n) === normName_(name); })[0];
+    if (same) {
+      if (!same.a) sh.getRange(supRow_(same.k), 4).setValue('áno');
+    } else {
+      if (list.filter(function (x) { return x.a; }).length >= SUP_MAX) throw new Error('Môže byť najviac ' + SUP_MAX + ' doplnkov. Niektorý najprv skry.');
+      let key = slugKey_(name), n = 2;
+      while (list.some(function (x) { return x.k === key; })) key = slugKey_(name) + (n++);
+      sh.getRange(sh.getLastRow() + 1, 1, 1, 4).setNumberFormat('@').setValues([[key, name, icon, 'áno']]);
+    }
+    SUP_CACHE_ = null;
+    return state_();
+  });
+}
+
+/** Skryje doplnok z ponuky (história zápisov ostáva). */
+function removeSup(key) {
+  return withLock_(function () {
+    SUP_CACHE_ = null;
+    const row = supRow_(String(key));
+    if (row) supSheet_(ss_()).getRange(row, 4).setValue('nie');
+    SUP_CACHE_ = null;
+    return state_();
+  });
+}
+
+function supRow_(key) {
+  const sh = supSheet_(ss_());
+  const vals = sh.getRange(1, 1, Math.max(1, sh.getLastRow()), 1).getValues();
+  for (let i = 1; i < vals.length; i++) if (String(vals[i][0]).trim() === key) return i + 1;
+  return 0;
 }
 
 /** Ak ide o staršiu tabuľku bez stĺpca "Doplnky", doplní hlavičku. */
@@ -290,6 +386,30 @@ function growthSheet_(ss) {
     sh.setColumnWidth(5, 240);
   }
   return sh;
+}
+
+/** s = {name, birth 'rrrr-mm-dd'|'', bw (g)|null, bl (cm)|null} – údaje o dieťatku v hárku Nastavenia. */
+function updateSettings(s) {
+  return withLock_(function () {
+    s = s || {};
+    const name = cleanText_(s.name, 40);
+    const birth = String(s.birth || '');
+    if (birth && !DATE_RE.test(birth)) throw new Error('Neplatný dátum narodenia.');
+    const num = function (v, lo, hi, label) {
+      if (v === null || v === undefined || v === '') return '';
+      const n = Number(v);
+      if (!isFinite(n) || n < lo || n > hi) throw new Error(label + ' musí byť medzi ' + lo + ' a ' + hi + '.');
+      return n;
+    };
+    const bw = num(s.bw, 500, 8000, 'Pôrodná hmotnosť (g)');
+    const bl = num(s.bl, 20, 80, 'Pôrodná dĺžka (cm)');
+    const sh = settingsSheet_(ss_());
+    putRow_(sh, 2, 2, [name], ['@']);
+    putRow_(sh, 3, 2, [birth], ['@']);
+    putRow_(sh, 4, 2, [bw], ['@']);
+    putRow_(sh, 5, 2, [bl], ['@']);
+    return state_();
+  });
 }
 
 function settingsSheet_(ss) {
@@ -539,4 +659,33 @@ function installBackup() {
   });
   ScriptApp.newTrigger('backupNow').timeBased().everyDays(1).atHour(3).create();
   return backupNow();
+}
+
+
+/** Stav zálohy pre obrazovku Nastavenia: {ok, last, count, folder} alebo {ok:false, error}. Nič nevytvára. */
+function backupStatus() {
+  try {
+    const p = DriveApp.getRootFolder().getFoldersByName(BACKUP_PARENT);
+    if (!p.hasNext()) return { ok: true, last: '', count: 0 };
+    const f = p.next().getFoldersByName(BACKUP_FOLDER);
+    if (!f.hasNext()) return { ok: true, last: '', count: 0 };
+    const files = f.next().getFiles();
+    let last = '', count = 0;
+    while (files.hasNext()) {
+      const nm = files.next().getName();
+      const m = /^Záloha (\d{4}-\d{2}-\d{2})$/.exec(nm);
+      if (!m) continue;
+      count++;
+      if (m[1] > last) last = m[1];
+    }
+    return { ok: true, last: last, count: count };
+  } catch (err) {
+    return { ok: false, error: String(err && err.message || err) };
+  }
+}
+
+/** Tlačidlo „Zálohovať teraz“. */
+function backupRun() {
+  backupNow();
+  return backupStatus();
 }

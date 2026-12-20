@@ -117,7 +117,7 @@ export function statsD(list: Entry[], months: string[]): string {
     let cells='<i>Po</i><i>Ut</i><i>St</i><i>Št</i><i>Pi</i><i>So</i><i>Ne</i>'+'<u></u>'.repeat(off);
     for(let d=1;d<=dim;d++){const k=S.month+'-'+pad(d),n=per[d]||0,fut=k>tk;
       cells+=`<b class="${n?'on':''}${k===tk?' today':''}${fut?' fut':''}">${d}${n>1?`<sup>${n}×</sup>`:''}</b>`}
-    return`<div class="card supcal sp-${sp.k}"><div class="sch"><span class="sci">${sp.e}</span><span><b>${sp.n}</b><small>podané v ${days} z ${dn} dní${total>days?' · spolu '+total+'×':''}</small></span></div>
+    return`<div class="card supcal sp-${sp.k}"><div class="sch"><span class="sci">${sp.e}</span><span><b>${esc(sp.n)}</b><small>podané v ${days} z ${dn} dní${total>days?' · spolu '+total+'×':''}</small></span></div>
       <div class="cal">${cells}</div>
       <p class="sub" style="margin:0 14px 12px">${lastT?'Naposledy: '+shortDate(lastT.slice(0,10))+' o '+lastT.slice(11):'Zatiaľ nepodané.'}</p></div>`}).join('');
   return`<h2 style="margin-top:12px">Doplnky v mesiaci</h2>${monthSelHtml(months)}${cards}`;

@@ -2,8 +2,10 @@
 
 /** k = kŕmenie, s = stolica, o = samostatný doplnok */
 export type EntryType = 'k' | 's' | 'o';
-/** d = vitamín D, p = probiotiká, s = simetikón */
-export type SupKey = 'd' | 'p' | 's';
+/** kľúč doplnku (d = vitamín D, p = probiotiká, s = simetikón, ďalšie si pridáva používateľ) */
+export type SupKey = string;
+/** doplnok / liek v ponuke (a = aktívny, skrytý sa v ponuke nezobrazuje, ale história ostáva) */
+export interface Sup { k: SupKey; n: string; i: string; a?: boolean }
 
 export interface Entry {
   id: string;
@@ -57,6 +59,7 @@ export interface AppState {
   entries: Entry[];
   growth?: Growth;
   ms?: Milestone[];
+  sups?: Sup[];
   me?: string;
 }
 
@@ -78,7 +81,8 @@ export type ApiFn =
   | 'getState'
   | 'addEntry' | 'updateEntry' | 'deleteEntry'
   | 'addGrowth' | 'updateGrowth' | 'deleteGrowth'
-  | 'addMilestone' | 'updateMilestone' | 'deleteMilestone';
+  | 'addMilestone' | 'updateMilestone' | 'deleteMilestone'
+  | 'addSup' | 'removeSup' | 'updateSettings' | 'backupStatus' | 'backupRun';
 
 export interface ApiOk<T> { ok: true; data: T }
 export interface ApiErr { ok: false; code?: string; error?: string }

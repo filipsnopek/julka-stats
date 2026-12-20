@@ -29,12 +29,13 @@
   // samostatné podania doplnkov (mimo kŕmenia)
  [[1,'s',15,40],[2,'s',21,10],[3,'p',9,15],[0,'d',8,30]].forEach(([back,k,h,mi])=>{const d=new Date(now.getFullYear(),now.getMonth(),now.getDate()-back,h,mi);if(d<=now)entries.push({id:id(),t:fmt(d),type:'o',ml:null,who:'Mama',note:'',sup:[k]})});
  const birth=new Date(now.getFullYear(),now.getMonth(),now.getDate()-56);
- const settings={name:'Test',birth:dk(birth),bw:2900,bl:47};
+ let settings={name:'Test',birth:dk(birth),bw:2900,bl:47};
  const gpts=[[0,2900,47],[8,2850,null],[15,3250,50],[28,3800,52],[42,4350,54],[56,4900,56]];
  let grows=gpts.map(([a,w,l])=>({id:id(),d:dk(new Date(birth.getFullYear(),birth.getMonth(),birth.getDate()+a)),w,l,note:a===0?'pôrod':a===28?'pediatrička':''}));
+ let sups=[{k:'d',n:'Vitamín D',i:'sun',a:true},{k:'p',n:'Probiotiká',i:'probio',a:true},{k:'s',n:'Simetikón',i:'wind',a:true}];
  let mss=[{id:id(),d:dk(new Date(birth.getFullYear(),birth.getMonth(),birth.getDate()+38)),icon:'heart',title:'Prvý úsmev',note:'pre babku'}];
  const clone=o=>JSON.parse(JSON.stringify(o));
- const st=()=>({entries:clone(entries).sort((a,b)=>a.t<b.t?-1:1),growth:{settings:settings,rows:clone(grows)},ms:clone(mss),me:'test@example.com'});
+ const st=()=>({entries:clone(entries).sort((a,b)=>a.t<b.t?-1:1),growth:{settings:settings,rows:clone(grows)},ms:clone(mss),sups:clone(sups),me:'test@example.com'});
  const api={
   getState:()=>st(),
   addEntry:e=>{if(!entries.some(x=>x.id===e.id))entries.push(Object.assign({},e,{id:e.id||id()}));return st()},
@@ -45,7 +46,12 @@
   deleteGrowth:i=>{grows=grows.filter(x=>x.id!==i);return st()},
   addMilestone:g=>{if(!mss.some(x=>x.id===g.id))mss.push(Object.assign({},g,{id:g.id||id()}));return st()},
   updateMilestone:g=>{mss=mss.map(x=>x.id===g.id?Object.assign({},x,g):x);return st()},
-  deleteMilestone:i=>{mss=mss.filter(x=>x.id!==i);return st()}
+  deleteMilestone:i=>{mss=mss.filter(x=>x.id!==i);return st()},
+  addSup:s=>{const f=sups.find(x=>x.n.toLowerCase()===s.name.toLowerCase());if(f)f.a=true;else sups.push({k:'x'+(++n),n:s.name,i:s.icon,a:true});return st()},
+  updateSettings:v=>{Object.assign(settings,{name:v.name,birth:v.birth,bw:v.bw,bl:v.bl});return st()},
+  backupStatus:()=>({ok:true,last:dk(now),count:12}),
+  backupRun:()=>({ok:true,last:dk(now),count:13}),
+  removeSup:k=>{sups.forEach(x=>{if(x.k===k)x.a=false});return st()}
  };
  const realFetch=window.fetch.bind(window);
  window.fetch=(url,opt)=>{

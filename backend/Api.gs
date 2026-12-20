@@ -47,7 +47,9 @@ function apiFuncs_() {
     getState: getState,
     addEntry: addEntry, updateEntry: updateEntry, deleteEntry: deleteEntry,
     addGrowth: addGrowth, updateGrowth: updateGrowth, deleteGrowth: deleteGrowth,
-    addMilestone: addMilestone, updateMilestone: updateMilestone, deleteMilestone: deleteMilestone
+    addMilestone: addMilestone, updateMilestone: updateMilestone, deleteMilestone: deleteMilestone,
+    addSup: addSup, removeSup: removeSup,
+    updateSettings: updateSettings, backupStatus: backupStatus, backupRun: backupRun
   };
 }
 

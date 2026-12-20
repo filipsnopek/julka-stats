@@ -351,6 +351,18 @@ select{-webkit-appearance:none;appearance:none;padding-right:42px;font-weight:65
 .sup[aria-pressed=true]{background:var(--feed-soft);border-color:var(--feed);color:var(--feed-ink);box-shadow:inset 0 0 0 1px var(--feed)}
 .sup[aria-pressed=true]::after{content:"✓";font-size:11px;font-weight:800}
 .supbar{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:10px}
+button.sc.add-unused{grid-column:1/-1;min-height:0;padding:8px;text-align:center;font-weight:700;font-size:13px;border-style:dashed;color:var(--muted);background:transparent}
+.setsec{border-top:2px solid var(--line);padding:14px 0 6px;margin-top:10px}.setsec:first-of-type{border-top:0;margin-top:0;padding-top:0}
+.setsec h4{margin:0 0 10px;font-size:15px}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+#setSheet{padding-bottom:calc(18px + env(safe-area-inset-bottom))}
+.chip.gear{padding:6px 9px}
+@media (max-width:420px){#dot:not(.busy):not(.err)+#syncTxt{display:none}}.chip.gear .ic{width:20px;height:20px}
+.suplist{display:flex;flex-direction:column;gap:6px;margin:0 0 14px}
+.suprow{display:flex;align-items:center;gap:10px;border:2px solid var(--line);border-radius:14px;padding:6px 8px 6px 10px;font-weight:700}
+.suprow .ic{width:24px;height:24px;flex:none}.suprow span.nm{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis}
+.suprow button{border:0;background:transparent;color:var(--muted);font:inherit;font-weight:700;padding:6px 8px;cursor:pointer}
+.supicons{grid-template-columns:repeat(auto-fill,44px)}.supicons button{width:44px;height:44px}
 .sc{border:1px dashed var(--line);border-radius:14px;padding:7px 8px;color:var(--muted);line-height:1.2;min-width:0}
 .sc b{display:block;font-size:12.5px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .sc small{display:block;font-size:12px;font-weight:600}
@@ -601,6 +613,7 @@ header h1 .ic{width:1.25em;height:1.25em;vertical-align:-.3em}
   <h1><span data-ic="bottle"></span> Julkine štatistiky</h1>
   <button class="chip" id="sync" aria-label="Obnoviť údaje"><span class="dot" id="dot"></span><span id="syncTxt">načítavam…</span></button>
   <button class="chip" id="who" aria-label="Zmeniť meno"><span data-ic="user"></span> <span id="whoTxt">?</span></button>
+  <button class="chip gear" id="gear" aria-label="Nastavenia"><span data-ic="gear"></span></button>
 </div></header>
 
 <main class="wrap" id="app">
@@ -692,16 +705,53 @@ header h1 .ic{width:1.25em;height:1.25em;vertical-align:-.3em}
 
 <dialog id="supDlg" aria-labelledby="supTitle"><form class="sheet" id="supForm" method="dialog">
   <h3 id="supTitle">Zapísať doplnok?</h3>
-  <p id="supTxt" style="margin:0 0 14px;display:flex;align-items:center;gap:10px;font-weight:800;font-size:18px"></p>
+  <p id="supTxt" style="margin:0 0 12px;display:flex;align-items:center;gap:10px;font-weight:800;font-size:18px"></p>
+  <div class="f" style="margin-bottom:14px"><label for="supNote">Poznámka, napr. dávka (nepovinné)</label><input id="supNote" type="text" maxlength="200" autocomplete="off" placeholder="napr. 5 kvapiek"></div>
   <div class="actions2"><button type="button" class="btn" id="supCancel">Zrušiť</button><button type="submit" class="btn primary" id="supOk">Zapísať</button></div>
 </form></dialog>
+
+<dialog id="setDlg" aria-labelledby="setTitle"><div class="sheet" id="setSheet">
+  <h3 id="setTitle">Nastavenia</h3>
+
+  <section class="setsec"><h4>Dieťatko</h4>
+    <form id="setBaby" autocomplete="off">
+      <div class="f"><label for="setName">Meno</label><input type="text" id="setName" maxlength="40" placeholder="napr. Julka"></div>
+      <div class="f"><label for="setBirth">Dátum narodenia</label><input type="date" id="setBirth"></div>
+      <div class="row2">
+        <div class="f"><label for="setBw">Pôrodná hmotnosť (g)</label><input type="number" id="setBw" inputmode="numeric" min="500" max="8000" step="1" placeholder="napr. 3200"></div>
+        <div class="f"><label for="setBl">Pôrodná dĺžka (cm)</label><input type="number" id="setBl" inputmode="decimal" min="20" max="80" step="0.1" placeholder="napr. 50"></div>
+      </div>
+      <button type="submit" class="btn primary block" id="setBabyOk">Uložiť údaje</button>
+    </form>
+  </section>
+
+  <section class="setsec"><h4>Doplnky a lieky</h4>
+    <div id="supList" class="suplist"></div>
+    <form id="supMgrForm">
+      <div class="f"><label for="supNew">Nový doplnok alebo liek</label><input id="supNew" type="text" maxlength="30" autocomplete="off" placeholder="napr. Železo"></div>
+      <div class="f"><label>Ikonka</label><div class="icpick supicons" id="supIcons" role="radiogroup" aria-label="Ikonka"></div></div>
+      <button type="submit" class="btn primary block" id="supMgrAdd">Pridať</button>
+    </form>
+  </section>
+
+  <section class="setsec"><h4>Vzhľad a meno</h4>
+  <div class="f"><label>Vzhľad</label><div class="chips" id="themeSel" style="grid-template-columns:repeat(3,1fr);margin:0" role="group" aria-label="Vzhľad"><button type="button" data-th="auto">Auto</button><button type="button" data-th="light">Svetlý</button><button type="button" data-th="dark">Tmavý</button></div></div>
+    <div class="f"><label>Kto zapisuje</label><button type="button" class="btn block" id="setWho"></button></div>
+  </section>
+
+  <section class="setsec"><h4>Záloha</h4>
+    <p class="sub" id="bkTxt" style="margin:0 0 10px">Načítavam…</p>
+    <button type="button" class="btn block" id="bkNow">Zálohovať teraz</button>
+  </section>
+
+  <button type="button" class="btn block" id="setClose" style="margin-top:6px">Zavrieť</button>
+</div></dialog>
 
 <dialog id="nameDlg" aria-labelledby="nameTitle"><form class="sheet" id="nameForm" method="dialog">
   <h3 id="nameTitle">Kto zapisuje?</h3>
   <p style="margin:0 0 12px;color:var(--muted)">Meno sa ukladá pri každom zázname, aby bolo vidno, kto čo zapísal.</p>
   <div class="f"><label for="nameIn">Tvoje meno</label><input type="text" id="nameIn" required maxlength="30" autocomplete="off" placeholder="napr. Mama"></div>
   <div class="actions2"><button type="button" class="btn" id="nameCancel">Zrušiť</button><button type="submit" class="btn primary">OK</button></div>
-  <div class="f"><label>Vzhľad</label><div class="chips" id="themeSel" style="grid-template-columns:repeat(3,1fr);margin:0" role="group" aria-label="Vzhľad"><button type="button" data-th="auto">Auto</button><button type="button" data-th="light">Svetlý</button><button type="button" data-th="dark">Tmavý</button></div></div>
   <button type="button" class="btn block" id="logoutBtn" style="margin-top:10px" hidden>Odhlásiť sa z tohto zariadenia</button>
 </form></dialog>
 

@@ -8,7 +8,7 @@ import { call } from './api.js';
 import { applyState, mutate, refresh } from './sync.js';
 import { toast } from './toast.js';
 import { all, lastOf } from './today.js';
-import { $, cleanTxt, errMsg, nowTime, todayKey, uid } from './util.js';
+import { $, cleanTxt, errMsg, esc, nowTime, todayKey, uid } from './util.js';
 
 /* ---------- formulár ---------- */
 export const dlg=$<HTMLDialogElement>('dlg');
@@ -24,7 +24,7 @@ export function setMl(v: number|string|null): void {
   document.querySelectorAll<HTMLElement>('#chips button').forEach(b=>b.setAttribute('aria-pressed',String(Number(b.dataset.v)===Number(v))));
 }
 export function setSup(arr: SupKey[]): void {
-  $('sups').innerHTML=SUPS.map(x=>`<button type="button" class="sup" data-k="${x.k}" aria-pressed="${arr.includes(x.k)}"><span class="se">${x.e}</span>${x.n}</button>`).join('');
+  $('sups').innerHTML=SUPS.map(x=>`<button type="button" class="sup" data-k="${x.k}" aria-pressed="${arr.includes(x.k)}"><span class="se">${x.e}</span>${esc(x.n)}</button>`).join('');
 }
 export function getSup(): SupKey[] {return[...document.querySelectorAll<HTMLElement>('#sups .sup[aria-pressed=true]')].map(b=>b.dataset.k as SupKey)}
 /** Východzie hodnoty formulára (date = 'rrrr-mm-dd', time = 'hh:mm'). */
@@ -125,13 +125,14 @@ export function askSup(k: SupKey): void {
   if (!x || S.supBusy.has(k)) return;
   $('supTxt').innerHTML = `<span class="se">${x.e}</span><span></span>`;
   $('supTxt').lastElementChild!.textContent = `${x.n} · ${nowTime()}`;
+  $<HTMLInputElement>('supNote').value = '';
   $<HTMLDialogElement>('supDlg').dataset.k = k;
   $<HTMLDialogElement>('supDlg').showModal();
 }
 export async function logSup(k: SupKey): Promise<void> {
   const x=SUPS.find(v=>v.k===k);if(!x||S.supBusy.has(k))return;
   S.supBusy.add(k);
-  const id=uid(),e: EntryInput={type:'o',t:todayKey()+' '+nowTime(),ml:null,note:'',who:S.who,sup:[k]};
+  const id=uid(),e: EntryInput={type:'o',t:todayKey()+' '+nowTime(),ml:null,note:cleanTxt($<HTMLInputElement>('supNote').value,200),who:S.who,sup:[k]};
   const tmp: Entry=Object.assign({id:'tmp'+(++S.tmpN)},e);S.temps.push(tmp);render();
   const st=await mutate('addEntry',Object.assign({id},e));
   S.temps=S.temps.filter(t=>t!==tmp);S.supBusy.delete(k);

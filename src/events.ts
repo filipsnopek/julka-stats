@@ -2,6 +2,8 @@ import { growBars, markFresh } from './anim.js';
 import { askSup, deleteCurrent, dlg, logSup, openAdd, openForm, saveForm, setMl, setType } from './form.js';
 import { clearTip, deleteG, gDlg, growthRows, openG, renderGrowth, saveG, selectPoint } from './growth.js';
 import { ic } from './icons.js';
+import { initSupMgr } from './supmgr.js';
+import { initSettings, openSettings } from './settings.js';
 import { M_CATS, showCat, M_ICONS, M_ICON_NAME, M_SUG, deleteM, mDlg, openM, pickIcon, renderMs, saveM } from './milestones.js';
 import { render, tickAgo } from './render.js';
 import { S } from './state.js';
@@ -124,11 +126,14 @@ $('mlMinus').onclick = () => setMl(Math.max(5, (Math.round(+mlIn.value / 5) * 5 
 $('mlPlus').onclick = () => setMl(Math.min(500, (Math.round(+mlIn.value / 5) * 5 || 0) + 5));
 dlg.addEventListener('click', ev => { if (ev.target === dlg) dlg.close(); });
 const supDlg = $<HTMLDialogElement>('supDlg');
+initSupMgr();
+initSettings();
 $('supCancel').onclick = () => supDlg.close();
 supDlg.addEventListener('click', ev => { if (ev.target === supDlg) supDlg.close(); });
 $('supForm').addEventListener('submit', () => { void logSup(supDlg.dataset.k as SupKey); });
 $('sync').onclick = () => void refresh(true);
 $('who').onclick = askName;
+$('gear').onclick = openSettings;
 $('nameCancel').onclick = () => $<HTMLDialogElement>('nameDlg').close();
 $('nameForm').addEventListener('submit', () => {
   const v = cleanTxt($<HTMLInputElement>('nameIn').value, 30);
