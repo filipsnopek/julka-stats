@@ -102,16 +102,18 @@ export function renderToday(): void {
   const y=new Date();y.setDate(y.getDate()-1);const yk=dayKey(y),yg=g.get(yk);
   const lf=lastOf(list,'k'),ls=lastOf(list,'s'),tod=timeOfDay(),iv=avgInterval(list);
   // hero: len to hlavné (čas od kŕmenia, ďalšie kŕmenie, dnes); zvyšok je v rozbaľovacích podrobnostiach
-  let botHtml: string,big: string,nextLine: string,detLast='',late=false,barHtml='',lastT='';
+  let botHtml: string,big: string,nextLine: string,detLast='',late=false,barHtml='',lastT='',stCls='',stLab='Zatiaľ nič';
   if(lf){
     const el=Date.now()-+parseT(lf.t),frac=el/(iv*60000),fe=fmtElapsed(el);
     late=frac>=1;
+    stCls=late?' st-late':frac>=.8?' st-soon':'';
+    stLab=late?'Čas kŕmiť':frac>=.8?'Čoskoro':'V pohode';
     botHtml=bottleImg(1-Math.min(1,frac));
     barHtml=`<div class="h2bar" role="img" aria-label="Priebeh intervalu medzi kŕmeniami"><i style="width:${Math.round(Math.min(1,frac)*100)}%"></i></div>`;
     const nx=new Date(+parseT(lf.t)+iv*60000);
     big=`<div class="hlab">Od posledného kŕmenia</div><div class="hbig">${fe.big}<small>${fe.unit}</small></div>`;
-    nextLine=late?`<span class="npill late">${ic('bottle')}<span>Už je čas na kŕmenie</span></span>`
-      :`<span class="npill"><svg class="ic nclk" viewBox="0 0 32 32" aria-hidden="true"><path d="M7 7 4 10M25 7l3 3" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" fill="none"/><circle cx="16" cy="17" r="9.5" fill="#fff" stroke="currentColor" stroke-width="2.6"/><path d="M16 11.5V17l3.6 2.4" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" fill="none"/></svg><span>Ďalšie ~<b>${pad(nx.getHours())}:${pad(nx.getMinutes())}</b></span></span>`;
+    const nt2=`${pad(nx.getHours())}:${pad(nx.getMinutes())}`;
+    nextLine=`<span class="npill"><svg class="ic nclk" viewBox="0 0 32 32" aria-hidden="true"><path d="M7 7 4 10M25 7l3 3" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" fill="none"/><circle cx="16" cy="17" r="9.5" fill="#fff" stroke="currentColor" stroke-width="2.6"/><path d="M16 11.5V17l3.6 2.4" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" fill="none"/></svg><span>${late?'malo byť':'ďalšie'} ~<b>${nt2}</b></span></span>`;
     detLast=`<div class="hd"><small>Posledné kŕmenie</small><b>${lf.ml} ml</b>${lf.t.slice(0,10)!==tk?` <span class="hs">${dayLabel(lf.t.slice(0,10)).big}</span>`:''}</div>`;
     lastT=lf.t.slice(11);
   }else{
@@ -124,15 +126,16 @@ export function renderToday(): void {
   const cmp=yg&&yg.ml>0?`<span class="h2y">včera <b>${ySoFar} ml</b> <span class="${dY>=0?'up':'down'}">${dY>=0?'+':'−'}${Math.abs(dY)}</span></span>`:'';
   const ref=yg&&yg.ml>0?yg.ml:700;
   $('p-today').innerHTML=`
-    <div class="card hero h2 ${tod.c}">
+    <div class="card hero h2${stCls}">
+      <div class="h2top"><span class="h2st"><i></i>${stLab}</span><button type="button" class="h2tg" data-hmore aria-expanded="${store('heroMore')==='1'}">Podrobnosti <span class="chev">▾</span></button></div>
       <div class="hero-flex"><div class="hbot${late?' late':''}">${botHtml}</div><div class="hero-txt">${big}</div></div>
       ${barHtml}<div class="h2tick"><span class="h2lt">${lastT}</span>${nextLine}</div>
       <div class="h2row"><span class="h2day">Dnes <b>${t.ml} ml</b> · ${t.feeds.length}×</span>${cmp}</div>
-      <details class="h2more"${store('heroMore')==='1'?' open':''}><summary data-hmore>Podrobnosti</summary>
+      <div class="h2more"${store('heroMore')==='1'?'':' hidden'}>
         ${ageLine()?`<div class="greet">${ageLine()}</div>`:''}
         <div class="hds">${detLast}<div class="hd"><small>Obvyklý odstup</small><b>${Math.floor(iv/60)} h ${pad(Math.round(iv%60))} min</b></div></div>
         ${dayStrip(t)}
-      </details>
+      </div>
     </div>
     <div class="actions">
       <button class="act feed" data-add="k"><span class="plus" aria-hidden="true">+</span><span class="e">${ic('bottle')}</span><span class="lbl"><small>Pridať</small>kŕmenie</span></button>
