@@ -14,6 +14,14 @@ const REACT: Record<FoodReact, { n: string; cls: string }> = {
 };
 const SUG = ['Mrkva', 'Tekvica', 'Zemiak', 'Jablko', 'Hruška', 'Banán', 'Brokolica', 'Cuketa', 'Batát', 'Ryža', 'Kuracie mäso', 'Karfiol', 'Hrášok', 'Broskyňa', 'Ovsené vločky', 'Jogurt'];
 const norm = (v: string): string => v.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/\s+/g, ' ').trim();
+/** Ikona potraviny podľa názvu (bez diakritiky a veľkosti písmen). Čo nemá obrázok, dostane lyžičku. */
+const FOOD_ICONS: [string, string][] = [['jogurt', 'jogurt'], ['tvaroh', 'tvaroh'], ['syr', 'syr'], ['mozzarella', 'mozzarella'], ['maslo', 'maslo'], ['smotana', 'smotana'], ['kravskemlieko', 'kravske mlieko|mlieko'], ['olivovyolej', 'olivovy olej'], ['arasidovemaslo', 'arasidove maslo'], ['mandlovemaslo', 'mandlove maslo'], ['vlasskeorechy', 'vlasske orechy|orechy'], ['hummus', 'hummus'], ['ovocnypudding', 'ovocny puding|puding'], ['lekvar', 'lekvar'], ['ovocnepyre', 'ovocne pyre|pyre'], ['kuracie', 'kuracie maso|kuracie|kura'], ['moracie', 'moracie maso|moracie'], ['hovadzie', 'hovadzie maso|hovadzie'], ['bravcove', 'bravcove maso|bravcove'], ['kralik', 'kralik|kralicie maso'], ['telacie', 'telacie maso|telacie'], ['pecen', 'pecen'], ['losos', 'losos'], ['treska', 'treska'], ['pstruh', 'pstruh'], ['tuniak', 'tuniak'], ['rybiefile', 'rybie file|ryba'], ['vajce', 'vajce|vajicko'], ['zltok', 'zltok'], ['sunka', 'sunka'], ['tofu', 'tofu'], ['mletemaso', 'mlete maso'], ['masovyvyvar', 'masovy vyvar|vyvar'], ['zeleninovyvyvar', 'zeleninovy vyvar'], ['masoveguzky', 'masove gulky|gulky'], ['ryza', 'ryza'], ['ovsenevlocky', 'ovsene vlocky|ovsena kasa|vlocky'], ['krupicovakasa', 'krupicova kasa|krupica'], ['pohanka', 'pohanka'], ['kuskus', 'kuskus'], ['cestoviny', 'cestoviny|testoviny'], ['chlieb', 'chlieb'], ['rozok', 'rozok'], ['suchare', 'suchare|sucharok'], ['piskoty', 'piskoty'], ['palacinka', 'palacinka|palacinky'], ['ryzovechrumky', 'ryzove chrumky'], ['kukuricnakasa', 'kukuricna kasa'], ['jacmennakasa', 'jacmenna kasa'], ['spalda', 'spalda'], ['lievance', 'lievance'], ['knedla', 'knedla|knedlik'], ['zemiakovakasa', 'zemiakova kasa|zemiakove pyre'], ['jablko', 'jablko'], ['hruska', 'hruska'], ['banan', 'banan'], ['broskyna', 'broskyna'], ['marhula', 'marhula'], ['slivka', 'slivka'], ['cucoriedky', 'cucoriedky|cucoriedka'], ['jahody', 'jahody|jahoda'], ['maliny', 'maliny|malina'], ['cresne', 'cresne|cresna'], ['hrozno', 'hrozno'], ['melon', 'melon'], ['dyna', 'dyna'], ['mango', 'mango'], ['avokado', 'avokado'], ['pomaranc', 'pomaranc'], ['kivi', 'kivi'], ['ananas', 'ananas'], ['citron', 'citron'], ['figa', 'figa'], ['mrkva', 'mrkva'], ['tekvica', 'tekvica|tekvica hokaido'], ['zemiak', 'zemiak|zemiaky'], ['batat', 'batat'], ['brokolica', 'brokolica'], ['karfiol', 'karfiol'], ['cuketa', 'cuketa'], ['hrasok', 'hrasok'], ['spenat', 'spenat'], ['paradajka', 'paradajka'], ['uhorka', 'uhorka'], ['kukurica', 'kukurica'], ['paprika', 'paprika'], ['cvikla', 'cvikla'], ['zeler', 'zeler'], ['petrzlen', 'petrzlen'], ['sosovica', 'sosovica'], ['fazula', 'fazula|fazulka'], ['cicer', 'cicer'], ['cibula', 'cibula'], ['nektarinka', 'nektarinka'], ['mandarinka', 'mandarinka|mandarinky'], ['grapefruit', 'grapefruit'], ['cerveneribezle', 'cervene ribezle|ribezle'], ['cierneribezle', 'cierne ribezle'], ['egres', 'egres'], ['cernice', 'cernice|ostruziny'], ['brusnice', 'brusnice'], ['susenslivky', 'susene slivky|sliviek'], ['hrozienka', 'hrozienka'], ['datle', 'datle'], ['susenemarhule', 'susene marhule'], ['papaja', 'papaja'], ['kokos', 'kokos'], ['granatovejablko', 'granatove jablko'], ['lici', 'lici'], ['mirabelka', 'mirabelka'], ['pomelo', 'pomelo'], ['rakytnik', 'rakytnik'], ['limetka', 'limetka'], ['kalerab', 'kalerab'], ['kel', 'kel'], ['ruzickovykel', 'ruzickovy kel'], ['bielakapusta', 'biela kapusta|kapusta'], ['cervenakapusta', 'cervena kapusta'], ['salat', 'salat'], ['rukola', 'rukola'], ['mangold', 'mangold'], ['fenikel', 'fenikel'], ['por', 'por'], ['cesnak', 'cesnak'], ['redkovka', 'redkovka'], ['spargla', 'spargla'], ['baklazan', 'baklazan'], ['sampinony', 'sampinony|sampinon'], ['hrib', 'hrib|huby'], ['zelenafazulka', 'zelena fazulka|fazulka zelena'], ['edamame', 'edamame'], ['pastinak', 'pastinak'], ['articok', 'articok']];
+const FOOD_MAP: [string, string][] = FOOD_ICONS.flatMap(([slug, names]) => names.split('|').map((n): [string, string] => [n, slug])).sort((a, b) => b[0].length - a[0].length);
+export function foodIc(name: string): string {
+  const n = norm(name);
+  const hit = FOOD_MAP.find(([k]) => n === k) || FOOD_MAP.find(([k]) => n.startsWith(k + ' ') || n.endsWith(' ' + k));
+  return hit ? 'g_f_' + hit[1] : 'g_ui_lyzicka';
+}
 const fDlg = (): HTMLDialogElement => $<HTMLDialogElement>('fDlg');
 
 
@@ -21,7 +29,7 @@ const fDlg = (): HTMLDialogElement => $<HTMLDialogElement>('fDlg');
 export function foodRows(day: string): string {
   return S.foods.filter(f => f.d === day).map(f => {
     const r = REACT[f.r] || REACT.ok, meta = [esc(f.who || ''), esc(f.note)].filter(Boolean).join(' · ');
-    return `<li><button type="button" class="row${String(f.id).startsWith('tmp') ? ' pending' : ''}" data-editf="${esc(f.id)}"><span class="ico o" style="background:var(--feed-soft)">${ic('g_kasa')}</span>
+    return `<li><button type="button" class="row${String(f.id).startsWith('tmp') ? ' pending' : ''}" data-editf="${esc(f.id)}"><span class="ico o" style="background:var(--feed-soft)">${ic(foodIc(f.name))}</span>
       <span class="rmain"><b>${esc(f.name)}</b><small>príkrm${meta ? ' · ' + meta : ''}</small></span><span class="pill fr ${r.cls}">${r.n}</span></button></li>`;
   }).join('');
 }
@@ -33,7 +41,7 @@ export function statsP(): string {
   const bad = list.filter(f => f.r === 'tummy' || f.r === 'rash').length;
   const rows = list.map(f => {
     const r = REACT[f.r] || REACT.ok;
-    return `<li><button type="button" class="row${String(f.id).startsWith('tmp') ? ' pending' : ''}" data-editf="${esc(f.id)}"><span class="ico o" style="background:var(--feed-soft)">${ic('g_kasa')}</span>
+    return `<li><button type="button" class="row${String(f.id).startsWith('tmp') ? ' pending' : ''}" data-editf="${esc(f.id)}"><span class="ico o" style="background:var(--feed-soft)">${ic(foodIc(f.name))}</span>
       <span class="rmain"><b>${esc(f.name)}</b><small>${shortDate(f.d)}${f.note ? ' · ' + esc(f.note) : ''}</small></span>
       <span class="pill fr ${r.cls}">${r.n}</span></button></li>`;
   }).join('');
@@ -65,7 +73,7 @@ function paintReact(): void {
 }
 function paintSug(): void {
   const have = new Set(S.foods.map(f => norm(f.name)));
-  $('fSug').innerHTML = SUG.filter(n => !have.has(norm(n))).slice(0, 10).map(n => `<button type="button" data-n="${esc(n)}">${esc(n)}</button>`).join('');
+  $('fSug').innerHTML = SUG.filter(n => !have.has(norm(n))).slice(0, 10).map(n => `<button type="button" data-n="${esc(n)}">${ic(foodIc(n))}${esc(n)}</button>`).join('');
 }
 
 export function openFood(init: Partial<FoodInput>): void {
