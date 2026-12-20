@@ -587,7 +587,11 @@ header h1 .ic{width:1.25em;height:1.25em;vertical-align:-.3em}
 #login .lhint{font-size:12px;margin:14px 0 0;opacity:.8}
 #lerr{margin:14px 0 0;color:#c0392b;font-weight:700;min-height:1.2em}
 @media (max-width:460px){.act{gap:6px;padding-left:8px;padding-right:6px}.act .plus{width:22px;height:22px;font-size:18px}.act .e{width:38px;height:38px}.act .e .ic{width:27px;height:27px}.act .since{font-size:11px}}
-.icpick button .ic-img{width:42px;height:42px}.icpick button:has(.ic-img){padding:3px}
+.icpick{grid-template-columns:repeat(auto-fill,52px);justify-content:space-between}.icpick button{width:52px;height:52px;aspect-ratio:auto;border-radius:14px}.icpick button .ic-img{width:80%;height:80%}.icpick button:has(.ic-img){padding:0}
+.icpick button[hidden]{display:none}
+.icats{display:flex;gap:6px;overflow-x:auto;padding:2px 0 8px;scrollbar-width:none}.icats::-webkit-scrollbar{display:none}
+.icats button{flex:none;border:2px solid var(--line);background:var(--card);color:var(--ink);border-radius:999px;padding:5px 12px;font:inherit;font-size:13px;font-weight:700}
+.icats button[aria-selected=true]{background:var(--feed);border-color:var(--feed);color:#fff}
 #mSug button .ic-img{width:28px;height:28px;margin:-4px 2px -4px -6px}
 .ico .ic-img{width:34px;height:34px}.act .e .ic-img{width:34px;height:34px}
 </style>
@@ -671,7 +675,7 @@ header h1 .ic{width:1.25em;height:1.25em;vertical-align:-.3em}
   <div class="f"><label for="mT">Čo sa stalo?</label><input type="text" id="mT" maxlength="60" autocomplete="off" placeholder="napr. Prvý úsmev"></div>
   <div class="chips" id="mSug" style="margin:-4px 0 12px"></div>
   <div class="f"><label for="mD">Dátum</label><input type="date" id="mD"></div>
-  <div class="f"><label>Ikonka</label><div class="icpick" id="mIcons" role="radiogroup" aria-label="Ikonka"></div><p id="mIconName" class="iconname" aria-live="polite"></p></div>
+  <div class="f"><label>Ikonka</label><div class="icats" id="mCats" role="tablist" aria-label="Kategórie ikon"></div><div class="icpick" id="mIcons" role="radiogroup" aria-label="Ikonka"></div><p id="mIconName" class="iconname" aria-live="polite"></p></div>
   <div class="f"><label for="mN">Poznámka</label><input type="text" id="mN" maxlength="200" autocomplete="off" placeholder="nepovinné"></div>
   <div class="err" id="mErr" role="alert"></div>
   <div class="actions2"><button type="button" class="btn" id="mCancel">Zrušiť</button><button type="submit" class="btn primary">Uložiť</button></div>
