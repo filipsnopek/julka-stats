@@ -17,6 +17,7 @@ export function paneId(): string {
 export function closeFab(): void {const f=document.getElementById('fab');if(f){f.classList.remove('open');document.getElementById('fabBtn')?.setAttribute('aria-expanded','false')}}
 export function render(keepScroll?: boolean): void {
   $('loading').hidden=true;
+  {const nm=S.growth.settings?.name,h1=document.querySelector('header h1');if(h1)h1.textContent=nm||'Bábätko';document.title=nm||'Bábätko'}
   {const b=S.growth.settings?.birth,el=$('hage'),t=b?ageText(b,todayKey()):'';el.hidden=!t;el.textContent=t}
   const pid=paneId();
   $('fab').hidden=S.tab!=='today';if(S.tab!=='today')closeFab();
