@@ -5,6 +5,7 @@ import { ic } from './icons.js';
 import { initSupMgr } from './supmgr.js';
 import { initSettings, openSettings } from './settings.js';
 import { initFoods, openFood, saveFood } from './foods.js';
+import { initHealth, renderHealth, openHealth, openTooth, saveHealth, saveTooth } from './health.js';
 import { M_CATS, showCat, M_ICONS, M_ICON_NAME, M_SUG, deleteM, mDlg, openM, pickIcon, renderMs, saveM } from './milestones.js';
 import { render, tickAgo } from './render.js';
 import { S } from './state.js';
@@ -22,7 +23,7 @@ import { askName, showWho } from './who.js';
 const targetEl = (ev: Event): Element | null => (ev.target instanceof Element ? ev.target : null);
 
 document.addEventListener('click', ev => {
-  const t = targetEl(ev)?.closest<HTMLElement>('[data-tab],[data-add],[data-edit],[data-day],[data-addg],[data-editg],[data-addm],[data-editm],[data-gv],[data-sv],[data-addf],[data-editf],[data-sup],[data-msall],[data-hmore],#toastAct,#more');
+  const t = targetEl(ev)?.closest<HTMLElement>('[data-tab],[data-add],[data-edit],[data-day],[data-addg],[data-editg],[data-addm],[data-editm],[data-gv],[data-sv],[data-hv],[data-addf],[data-editf],[data-tooth],[data-addh],[data-edith],[data-keyh],[data-sup],[data-msall],[data-hmore],#toastAct,#more');
   if (!t) return;
   if (t.id === 'toastAct') { runToastAction(); return; }
   if (t.dataset.hmore !== undefined) { ev.preventDefault(); const m = t.closest('.hero')?.querySelector<HTMLElement>('.h2more'); if (m) { const closed = m.classList.toggle('closed'); m.toggleAttribute('inert', closed); t.setAttribute('aria-expanded', String(!closed)); store('heroMore', closed ? '0' : '1'); } return; }
@@ -36,9 +37,14 @@ document.addEventListener('click', ev => {
     openForm({ id: e.id, type: e.type, ml: e.ml, sup: e.sup, date: e.t.slice(0, 10), time: e.t.slice(11), note: e.note });
   }
   else if (t.dataset.gv) { markFresh(); S.gview = t.dataset.gv as 'w' | 'l'; S.gsel = null; renderGrowth(); }
-  else if (t.dataset.sv) { markFresh(); S.sview = t.dataset.sv as 'k' | 's' | 'd' | 'p'; renderStats(); }
+  else if (t.dataset.sv) { markFresh(); S.sview = t.dataset.sv as 'k' | 's' | 'd'; renderStats(); }
+  else if (t.dataset.hv) { markFresh(); S.hview = t.dataset.hv as 'p' | 'z' | 'h' | 'r'; renderHealth(); }
   else if (t.dataset.addf !== undefined) { openFood({ d: todayKey() }); }
   else if (t.dataset.editf) { const f = S.foods.find(x => x.id === t.dataset.editf); if (f) openFood(f); }
+  else if (t.dataset.tooth) { openTooth(t.dataset.tooth); }
+  else if (t.dataset.keyh) { openHealth({ key: t.dataset.keyh, t: t.dataset.keyh.startsWith('p') ? 'p' : 'v' }); }
+  else if (t.dataset.addh) { openHealth({ t: t.dataset.addh as 'p' | 'o' }); }
+  else if (t.dataset.edith) { const h = S.health.find(x => x.id === t.dataset.edith); if (h) openHealth(h); }
   else if (t.dataset.addm) { openM({ d: todayKey() }); }
   else if (t.dataset.editm) { const m = S.ms.find(x => x.id === t.dataset.editm); if (m) openM(m); }
   else if (t.dataset.addg) { openG({ d: todayKey() }); }
@@ -133,7 +139,10 @@ const supDlg = $<HTMLDialogElement>('supDlg');
 initSupMgr();
 initSettings();
 initFoods();
+initHealth();
 guarded('fForm', saveFood);
+guarded('tForm', saveTooth);
+guarded('hForm', saveHealth);
 $('supCancel').onclick = () => supDlg.close();
 supDlg.addEventListener('click', ev => { if (ev.target === supDlg) supDlg.close(); });
 $('supForm').addEventListener('submit', () => { void logSup(supDlg.dataset.k as SupKey); });
@@ -149,7 +158,7 @@ $('nameForm').addEventListener('submit', () => {
 window.addEventListener('resize', () => {
   clearTimeout(window._rz);
   window._rz = window.setTimeout(() => {
-    if (S.loaded) { if (S.tab === 'stats') drawStatsCharts(); else if (S.tab === 'growth') renderGrowth(); }
+    if (S.loaded) { if (S.tab === 'stats') drawStatsCharts(); else if (S.tab === 'health' && S.hview === 'r') renderGrowth(); }
   }, 150);
 });
 document.addEventListener('visibilitychange', () => { if (!document.hidden) { void refresh(); tickAgo(); } });

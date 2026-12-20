@@ -22,6 +22,13 @@ const FOOD_SHEET = 'Príkrmy';
 const FOOD_HEADERS = ['ID', 'Dátum', 'Potravina', 'Reakcia', 'Poznámka', 'Kto'];
 // reakcia: kľúč -> text v tabuľke
 const FOOD_REACT = { ok: 'v poriadku', no: 'nechutilo', tummy: 'bruško', rash: 'vyrážka' };
+const TOOTH_SHEET = 'Zuby';
+const TOOTH_HEADERS = ['Zub', 'Dátum', 'Poznámka'];
+const TOOTH_RE = /^(5[1-5]|6[1-5]|7[1-5]|8[1-5])$/; // označenie FDI: mliečne zuby
+const HEALTH_SHEET = 'Zdravie';
+const HEALTH_HEADERS = ['ID', 'Dátum', 'Typ', 'Kľúč', 'Názov', 'Poznámka'];
+const HEALTH_TYPES = { v: 'očkovanie', p: 'prehliadka', o: 'iné' };
+const HEALTH_KEY_RE = /^[a-z0-9]{0,12}$/;
 const MS_SHEET = 'Míľniky';
 const MS_HEADERS = ['ID', 'Dátum', 'Ikona', 'Názov', 'Poznámka'];
 const MS_ICONS = ['smile', 'laugh', 'roll', 'sit', 'crawl', 'steps', 'tooth', 'spoon', 'cup', 'talk', 'clap', 'rattle', 'bath',
@@ -145,7 +152,7 @@ function state_() {
   if (typeof CALLER_ !== 'undefined' && CALLER_) me = CALLER_; // e-mail prihláseného používateľa (nastavuje Api.gs)
   else { try { me = Session.getActiveUser().getEmail() || ''; } catch (err) {} }
   SUP_CACHE_ = null;
-  return { entries: readAll_(), growth: readGrowth_(), ms: readMs_(), sups: readSups_(), foods: readFoods_(), me: me };
+  return { entries: readAll_(), growth: readGrowth_(), ms: readMs_(), sups: readSups_(), foods: readFoods_(), teeth: readTeeth_(), health: readHealth_(), me: me };
 }
 
 function ss_() {
@@ -762,6 +769,143 @@ function updateFood(f) {
 function deleteFood(id) {
   return withLock_(function () {
     const sh = foodSheet_(ss_());
+    const row = findRowIn_(sh, String(id));
+    if (row) sh.deleteRow(row);
+    return state_();
+  });
+}
+
+
+
+// ---------------------------------------------------------------- zuby (mliečne, označenie FDI 51–85)
+
+function toothSheet_(ss) {
+  let sh = ss.getSheetByName(TOOTH_SHEET);
+  if (!sh) {
+    sh = ss.insertSheet(TOOTH_SHEET);
+    sh.getRange('A:C').setNumberFormat('@');
+    sh.getRange(1, 1, 1, TOOTH_HEADERS.length).setValues([TOOTH_HEADERS]).setFontWeight('bold');
+    sh.setFrozenRows(1);
+    sh.setColumnWidth(3, 260);
+  }
+  return sh;
+}
+
+function readTeeth_() {
+  const sh = toothSheet_(ss_());
+  const n = sh.getLastRow() - 1;
+  const out = [];
+  if (n >= 1) {
+    sh.getRange(2, 1, n, TOOTH_HEADERS.length).getValues().forEach(function (r) {
+      const code = String(r[0] || '').trim();
+      const d = dateStr_(r[1]);
+      if (!TOOTH_RE.test(code) || !DATE_RE.test(d)) return;
+      out.push({ code: code, d: d, note: textCell_(r[2]) });
+    });
+  }
+  return out;
+}
+
+function toothRow_(sh, code) {
+  const n = sh.getLastRow() - 1;
+  if (n < 1) return 0;
+  const col = sh.getRange(2, 1, n, 1).getValues();
+  for (let i = 0; i < col.length; i++) if (String(col[i][0]).trim() === code) return i + 2;
+  return 0;
+}
+
+/** t = {code:'51'…'85', d:'rrrr-mm-dd', note}: zaznamená (alebo prepíše) dátum prvého prerezania zuba. */
+function setTooth(t) {
+  return withLock_(function () {
+    if (!t || !TOOTH_RE.test(String(t.code))) throw new Error('Neplatný zub.');
+    if (!DATE_RE.test(String(t.d))) throw new Error('Neplatný dátum.');
+    const sh = toothSheet_(ss_());
+    const code = String(t.code);
+    const row = toothRow_(sh, code) || sh.getLastRow() + 1;
+    putRow_(sh, row, 1, [code, String(t.d), cleanText_(t.note, 200)], ['@', '@', '@']);
+    return state_();
+  });
+}
+
+function clearTooth(code) {
+  return withLock_(function () {
+    const sh = toothSheet_(ss_());
+    const row = toothRow_(sh, String(code));
+    if (row) sh.deleteRow(row);
+    return state_();
+  });
+}
+
+
+// ---------------------------------------------------------------- zdravie (očkovania, prehliadky, iné)
+
+function healthSheet_(ss) {
+  let sh = ss.getSheetByName(HEALTH_SHEET);
+  if (!sh) {
+    sh = ss.insertSheet(HEALTH_SHEET);
+    sh.getRange('A:F').setNumberFormat('@');
+    sh.getRange(1, 1, 1, HEALTH_HEADERS.length).setValues([HEALTH_HEADERS]).setFontWeight('bold');
+    sh.setFrozenRows(1);
+    sh.setColumnWidth(5, 220);
+    sh.setColumnWidth(6, 260);
+  }
+  return sh;
+}
+
+function readHealth_() {
+  const sh = healthSheet_(ss_());
+  const n = sh.getLastRow() - 1;
+  const out = [];
+  if (n >= 1) {
+    sh.getRange(2, 1, n, HEALTH_HEADERS.length).getValues().forEach(function (r) {
+      const d = dateStr_(r[1]);
+      const id = String(r[0] || '').trim();
+      const name = textCell_(r[4]);
+      if (!id || !DATE_RE.test(d)) return;
+      const txt = String(r[2] || '').trim().toLowerCase();
+      const t = Object.keys(HEALTH_TYPES).filter(function (x) { return HEALTH_TYPES[x] === txt; })[0] || 'o';
+      out.push({ id: id, d: d, t: t, key: textCell_(r[3]), name: name, note: textCell_(r[5]) });
+    });
+  }
+  return out;
+}
+
+function cleanHealth_(h) {
+  if (!h || !DATE_RE.test(String(h.d))) throw new Error('Neplatný dátum.');
+  const t = Object.prototype.hasOwnProperty.call(HEALTH_TYPES, h.t) ? h.t : 'o';
+  const key = String(h.key || '');
+  if (!HEALTH_KEY_RE.test(key)) throw new Error('Neplatný kľúč.');
+  const name = cleanText_(h.name, 60);
+  if (!name && !key) throw new Error('Napíš názov.');
+  return { d: String(h.d), t: t, key: key, name: name, note: cleanText_(h.note, 200) };
+}
+
+/** h = {d, t:'v'|'p'|'o', key:'' alebo kľúč odporúčaného záznamu, name, note} */
+function addHealth(h) {
+  return withLock_(function () {
+    const c = cleanHealth_(h);
+    const sh = healthSheet_(ss_());
+    const id = clientId_(h.id);
+    if (id && findRowIn_(sh, id)) return state_();
+    putRow_(sh, sh.getLastRow() + 1, 1, [id || newId_(), c.d, HEALTH_TYPES[c.t], c.key, c.name, c.note], ['@', '@', '@', '@', '@', '@']);
+    return state_();
+  });
+}
+
+function updateHealth(h) {
+  return withLock_(function () {
+    const c = cleanHealth_(h);
+    const sh = healthSheet_(ss_());
+    const row = findRowIn_(sh, String(h.id));
+    if (!row) throw new Error('Záznam sa nenašiel (možno ho medzitým niekto zmazal).');
+    putRow_(sh, row, 2, [c.d, HEALTH_TYPES[c.t], c.key, c.name, c.note], ['@', '@', '@', '@', '@']);
+    return state_();
+  });
+}
+
+function deleteHealth(id) {
+  return withLock_(function () {
+    const sh = healthSheet_(ss_());
     const row = findRowIn_(sh, String(id));
     if (row) sh.deleteRow(row);
     return state_();

@@ -50,6 +50,8 @@ function apiFuncs_() {
     addMilestone: addMilestone, updateMilestone: updateMilestone, deleteMilestone: deleteMilestone,
     addSup: addSup, removeSup: removeSup,
     addFood: addFood, updateFood: updateFood, deleteFood: deleteFood,
+    setTooth: setTooth, clearTooth: clearTooth,
+    addHealth: addHealth, updateHealth: updateHealth, deleteHealth: deleteHealth,
     updateSettings: updateSettings, backupStatus: backupStatus, backupRun: backupRun
   };
 }

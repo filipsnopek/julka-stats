@@ -25,6 +25,56 @@ export function foodIc(name: string): string {
 const fDlg = (): HTMLDialogElement => $<HTMLDialogElement>('fDlg');
 
 
+/* ---------- alergény a nové potraviny ---------- */
+/** Bežné alergény; potravina sa priradí podľa názvu (bez diakritiky). Je to len orientačné priradenie podľa slov v názve. */
+const ALG: { k: string; n: string; ic: string; re: RegExp }[] = [
+  { k: 'vajce', n: 'Vajce', ic: 'g_f_vajce', re: /vajc|vajic|zltok|bielok|omelet/ },
+  { k: 'arasidy', n: 'Arašidy', ic: 'g_f_arasidovemaslo', re: /arasid/ },
+  { k: 'mlieko', n: 'Mliečne výrobky', ic: 'g_f_jogurt', re: /jogurt|tvaroh|\bsyr|mozzarell|^maslo|smotan|kravske mlieko|^mlieko|kefir/ },
+  { k: 'lepok', n: 'Lepok (pšenica)', ic: 'g_f_chlieb', re: /chlieb|rozok|cestovin|testovin|suchar|piskot|krupic|kuskus|psenic|spald|jacmen|palacink|lievanc|knedl/ },
+  { k: 'ryby', n: 'Ryby', ic: 'g_f_rybiefile', re: /\bryb|losos|treska|pstruh|tuniak|makrel|sardin/ },
+  { k: 'orechy', n: 'Orechy', ic: 'g_f_vlasskeorechy', re: /orech|orechy|mandl|lieskov|kesu|pistac/ },
+  { k: 'sezam', n: 'Sezam', ic: 'g_ui_lyzicka', re: /sezam|tahini/ },
+  { k: 'soja', n: 'Sója', ic: 'g_f_tofu', re: /\bsoj|tofu/ },
+];
+const algOf = (name: string): string[] => { const n = norm(name); return ALG.filter(a => a.re.test(n)).map(a => a.k); };
+const algDate = (d: string): string => `${+d.slice(8, 10)}. ${+d.slice(5, 7)}.`;
+
+/** Karta alergénov a nových potravín v pohľade Príkrmy. */
+function algCard(): string {
+  const tk = todayKey(), first = new Map<string, Food>();
+  [...S.foods].sort((a, b) => (a.d < b.d ? -1 : a.d > b.d ? 1 : 0)).forEach(f => { const k = norm(f.name); if (!first.has(k)) first.set(k, f); });
+  const week = [...first.values()].filter(f => { const dd = Math.round((+new Date(tk) - +new Date(f.d)) / 864e5); return dd >= 0 && dd < 7; });
+  const cells = ALG.map(a => {
+    const hit = S.foods.filter(f => algOf(f.name).includes(a.k)).sort((x, y) => (x.d < y.d ? -1 : 1));
+    const bad = hit.some(f => f.r === 'tummy' || f.r === 'rash');
+    const cls = !hit.length ? '' : bad ? 'warn' : 'ok';
+    const sub = !hit.length ? 'ešte nie' : bad ? 'reakcia, spýtaj sa pediatra' : 'od ' + algDate(hit[0].d);
+    return `<div class="${cls}">${ic(a.ic)}<span><b>${a.n}</b><small>${sub}</small></span></div>`;
+  }).join('');
+  return `<h2>Alergény</h2><div class="card"><div class="alg">${cells}</div>
+    <p class="sub" style="margin:0 14px 12px">Nové potraviny tento týždeň: <b>${week.length}</b>${week.length ? ' (' + week.map(f => esc(f.name)).join(', ') + ')' : ''}.
+    Nové potraviny sa zvyčajne zavádzajú po jednej s odstupom 2 – 3 dní. O zaradení alergénov sa poraď s pediatrom.</p></div>`;
+}
+
+/** Upozornenie v dialógu, keď sa pridáva nový alergén alebo ďalšia nová potravina krátko po predošlej. */
+function paintHint(): void {
+  const box = $('fHint'), name = $<HTMLInputElement>('fN').value.trim();
+  if (!name || S.fedit) { box.hidden = true; return; }
+  const key = norm(name), msgs: string[] = [];
+  const known = S.foods.some(f => norm(f.name) === key);
+  if (!known) {
+    const al = algOf(name);
+    al.forEach(k => {
+      const a = ALG.find(x => x.k === k)!;
+      if (!S.foods.some(f => algOf(f.name).includes(k))) msgs.push(`${a.n} je bežný alergén a zatiaľ ho nemáte vyskúšaný. Zaraď ho po dohode s pediatrom, prvýkrát v malom množstve.`);
+    });
+    const tk = todayKey(), recent = S.foods.filter(f => { const dd = Math.round((+new Date(tk) - +new Date(f.d)) / 864e5); return dd >= 0 && dd <= 2 && !S.foods.some(g => g !== f && norm(g.name) === norm(f.name) && g.d < f.d); });
+    if (recent.length) msgs.push(`Nedávno ste začali s ${esc(recent[recent.length - 1].name)}. Pri nových potravinách sa zvyčajne čaká 2 – 3 dni, aby bolo vidieť reakciu.`);
+  }
+  box.hidden = !msgs.length; box.innerHTML = msgs.join('<br>');
+}
+
 /** Riadky príkrmov z daného dňa (do zoznamu záznamov na Dnes a v Histórii). Príkrm nemá čas, preto ide navrch. */
 export function foodRows(day: string): string {
   return S.foods.filter(f => f.d === day).map(f => {
@@ -49,7 +99,8 @@ export function statsP(): string {
     <button type="button" class="btn primary block" data-addf>＋ Nová potravina</button>
     <div class="grid5" style="margin-top:12px;grid-template-columns:1fr 1fr"><div class="card stat"><small>Vyskúšané</small><b>${names.size}</b><span>${names.size === 1 ? 'potravina' : names.size >= 2 && names.size <= 4 ? 'potraviny' : 'potravín'}</span></div>
     <div class="card stat"><small>S reakciou</small><b>${bad}</b><span>bruško alebo vyrážka</span></div></div>
-    ${list.length ? `<div class="card" style="margin-top:12px"><ul class="list">${rows}</ul></div>`
+    ${algCard()}
+    ${list.length ? `<h2>Vyskúšané potraviny</h2><div class="card"><ul class="list">${rows}</ul></div>`
       : '<p class="sub" style="margin:14px 4px">Zatiaľ nič. Príkrmy sa zvyčajne začínajú okolo 6. mesiaca. Zapíš sem každú novú potravinu a ako ju dieťatko prijalo.</p>'}`;
 }
 
@@ -84,7 +135,7 @@ export function openFood(init: Partial<FoodInput>): void {
   $<HTMLInputElement>('fD').value = init.d || todayKey();
   $<HTMLInputElement>('fNote').value = init.note || '';
   $('fErr').textContent = '';
-  syncDates(); paintReact(); paintSug();
+  syncDates(); paintReact(); paintSug(); paintHint();
   $('fSug').hidden = !!init.id;
   $('fDel').hidden = !init.id; $('fDel').textContent = 'Zmazať záznam'; $('fDel').dataset.sure = '';
   fDlg().showModal();
@@ -128,8 +179,9 @@ export function initFoods(): void {
     const b = (ev.target as HTMLElement).closest<HTMLButtonElement>('button[data-r]');
     if (b) { S.fr = b.dataset.r as FoodReact; paintReact(); }
   });
+  $('fN').addEventListener('input', paintHint);
   $('fSug').addEventListener('click', ev => {
     const b = (ev.target as HTMLElement).closest<HTMLButtonElement>('button[data-n]');
-    if (b) $<HTMLInputElement>('fN').value = b.dataset.n!;
+    if (b) { $<HTMLInputElement>('fN').value = b.dataset.n!; paintHint(); }
   });
 }

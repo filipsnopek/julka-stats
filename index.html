@@ -666,6 +666,18 @@ header h1 .ic{width:1.25em;height:1.25em;vertical-align:-.3em}
 @media (prefers-reduced-motion:reduce){.hero.h2 .h2more,.hero.h2 .h2in,.hero.h2 .hbot .ic,.hero.h2 .h2st i{animation:none;transition:none}}
 .chip .avatar{width:22px;height:22px;border-radius:50%;object-fit:cover;display:block;box-shadow:0 0 0 1.5px var(--line)}
 #whoPic{display:inline-flex;align-items:center}
+
+.vsw.many{gap:2px;padding:4px 3px}.vsw.many button{flex-direction:column;gap:1px;padding:6px 0 5px;font-size:11.5px;border-radius:15px;min-width:0}.vsw.many button .ic{width:22px;height:22px}
+.teeth{padding:12px 8px}.tlab{margin:2px 6px 6px;font-size:12px;font-weight:800;color:var(--muted);text-transform:uppercase;letter-spacing:.04em}
+.trow{display:grid;grid-template-columns:repeat(10,1fr);gap:3px;margin-bottom:10px}.trow:nth-of-type(2){border-bottom:2px dashed var(--line);padding-bottom:12px}
+.tt{border:0;background:none;padding:4px 0;display:flex;flex-direction:column;align-items:center;gap:2px;border-radius:10px;font:inherit;color:var(--muted);min-width:0}
+.tt .ti{width:28px;height:28px;display:grid;place-items:center;opacity:.28;filter:grayscale(1)}.tt .ti .ic{width:28px;height:28px}
+.tt b{font-size:10px;font-weight:700;line-height:1}.tt.on{color:var(--ink)}.tt.on .ti{opacity:1;filter:none}.tt:active{background:var(--bg)}
+.pill.hst{font-size:12px;background:var(--bg);color:var(--muted)}.pill.hst.done{background:var(--feed-soft);color:var(--feed-ink)}.pill.hst.now{background:#fff1c9;color:#7a5a00}.pill.hst.soon{background:#e6efff;color:#2c4f8f}.pill.hst.late{background:#ffe3df;color:#b3261e}
+.alg{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;padding:12px}.alg>div{display:flex;align-items:center;gap:8px;border:2px solid var(--line);border-radius:14px;padding:7px 9px;min-width:0}.alg .ic{width:26px;height:26px;flex:none}
+.alg span{display:flex;flex-direction:column;min-width:0}.alg b{font-size:14px;line-height:1.15}.alg small{font-size:12px;color:var(--muted)}.alg .ok{border-color:#9fd3a8}.alg .warn{border-color:#e57a70}.alg .warn small{color:#b3261e}
+.fhint{margin:-6px 0 12px;padding:8px 11px;border-radius:12px;background:#fff1c9;color:#6b4e00;font-size:13px;line-height:1.35}
+@media (prefers-color-scheme:dark){.pill.hst.now{background:#4a3a10;color:#ffd978}.pill.hst.soon{background:#1f2f4d;color:#a9c4f5}.pill.hst.late{background:#4a2420;color:#ffb4ab}.fhint{background:#43370f;color:#ffe29a}}
 </style>
 </head>
 <body>
@@ -680,17 +692,17 @@ header h1 .ic{width:1.25em;height:1.25em;vertical-align:-.3em}
   <div class="loading" id="loading" role="status"><div class="lbot" data-ic="bottle"></div><div class="ldots" aria-hidden="true"><i></i><i></i><i></i></div>Načítavam údaje…</div>
   <section class="pane" id="p-today" hidden></section>
   <section class="pane" id="p-hist" hidden></section>
-  <section class="pane" id="p-growth" hidden></section>
   <section class="pane" id="p-ms" hidden></section>
   <section class="pane" id="p-stats" hidden></section>
+  <section class="pane" id="p-health" hidden></section>
 </main>
 
 <nav role="tablist" aria-label="Sekcie"><div class="wrap">
   <button role="tab" id="t-today" data-tab="today" aria-selected="true"><span class="e" data-ic="home"></span>Dnes</button>
   <button role="tab" id="t-hist" data-tab="hist" aria-selected="false"><span class="e" data-ic="cal"></span>História</button>
-  <button role="tab" id="t-growth" data-tab="growth" aria-selected="false"><span class="e" data-ic="ruler"></span>Rast</button>
   <button role="tab" id="t-ms" data-tab="ms" aria-selected="false"><span class="e" data-ic="trophy"></span>Míľniky</button>
   <button role="tab" id="t-stats" data-tab="stats" aria-selected="false"><span class="e" data-ic="chart"></span>Štatistiky</button>
+  <button role="tab" id="t-health" data-tab="health" aria-selected="false"><span class="e" data-ic="g_ui_srdce"></span>Zdravie</button>
 </div></nav>
 
 <!-- pridať / upraviť záznam -->
@@ -767,12 +779,34 @@ header h1 .ic{width:1.25em;height:1.25em;vertical-align:-.3em}
   <h3 id="fTitle">Nová potravina</h3>
   <div class="f"><label for="fN">Potravina</label><input type="text" id="fN" maxlength="40" autocomplete="off" placeholder="napr. Mrkva"></div>
   <div class="chips" id="fSug" style="margin:-4px 0 12px"></div>
+  <div class="fhint" id="fHint" role="status" hidden></div>
   <div class="f"><label for="fD">Dátum</label><input type="date" id="fD"></div>
   <div class="f"><label>Ako ju prijala?</label><div class="chips fr" id="fR" role="radiogroup" aria-label="Reakcia"></div></div>
   <div class="f"><label for="fNote">Poznámka</label><input type="text" id="fNote" maxlength="200" autocomplete="off" placeholder="nepovinné"></div>
   <div class="err" id="fErr" role="alert"></div>
   <div class="actions2"><button type="button" class="btn" id="fCancel">Zrušiť</button><button type="submit" class="btn primary">Uložiť</button></div>
   <button type="button" class="btn danger block" id="fDel" style="margin-top:10px" hidden>Zmazať záznam</button>
+</form></dialog>
+
+<dialog id="tDlg" aria-labelledby="tTitle"><form class="sheet" id="tForm" method="dialog" novalidate>
+  <h3 id="tTitle">Zub</h3>
+  <p class="sub" id="tSub" style="margin:-6px 0 12px"></p>
+  <div class="f"><label for="tD">Kedy sa prerezal</label><input type="date" id="tD"></div>
+  <div class="f"><label for="tNote">Poznámka</label><input type="text" id="tNote" maxlength="200" autocomplete="off" placeholder="nepovinné"></div>
+  <div class="err" id="tErr" role="alert"></div>
+  <div class="actions2"><button type="button" class="btn" id="tCancel">Zrušiť</button><button type="submit" class="btn primary">Uložiť</button></div>
+  <button type="button" class="btn danger block" id="tDel" style="margin-top:10px" hidden>Odstrániť záznam</button>
+</form></dialog>
+
+<dialog id="hDlg" aria-labelledby="hTitle"><form class="sheet" id="hForm" method="dialog" novalidate>
+  <h3 id="hTitle">Záznam</h3>
+  <p class="sub" id="hSub" style="margin:-6px 0 12px" hidden></p>
+  <div class="f" id="hNf"><label for="hN">Názov</label><input type="text" id="hN" maxlength="60" autocomplete="off" placeholder="napr. Ultrazvuk bedier"></div>
+  <div class="f"><label for="hD">Dátum</label><input type="date" id="hD"></div>
+  <div class="f"><label for="hNote">Poznámka</label><input type="text" id="hNote" maxlength="200" autocomplete="off" placeholder="nepovinné (značka vakcíny, výsledok…)"></div>
+  <div class="err" id="hErr" role="alert"></div>
+  <div class="actions2"><button type="button" class="btn" id="hCancel">Zrušiť</button><button type="submit" class="btn primary">Uložiť</button></div>
+  <button type="button" class="btn danger block" id="hDel" style="margin-top:10px" hidden>Zmazať záznam</button>
 </form></dialog>
 
 <dialog id="supDlg" aria-labelledby="supTitle"><form class="sheet" id="supForm" method="dialog">

@@ -83,8 +83,8 @@ export function growthChart(o: GrowthChartOpts): string {
   if(lp){const end=X(lp.x)>W-60;s+=`<text class="val" x="${X(lp.x)+(end?4:0)}" y="${Y(lp.y)-10}" text-anchor="${end?'end':'middle'}">${esc(o.fmt(lp.y))}</text>`}
   return s+'</svg>';
 }
-export function viewSw(attr: string, opts: [string,string,string][], cur: string): string {
-  return`<div class="vsw" role="tablist">${opts.map(([k,l,i])=>`<button type="button" role="tab" ${attr}="${k}" aria-selected="${cur===k}">${ic(i)}<span>${l}</span></button>`).join('')}</div>`}
+export function viewSw(attr: string, opts: [string,string,string][], cur: string, scrollFrom?: number): string {
+  return`<div class="vsw${scrollFrom&&opts.length>=scrollFrom?' many':''}" role="tablist">${opts.map(([k,l,i])=>`<button type="button" role="tab" ${attr}="${k}" aria-selected="${cur===k}">${ic(i)}<span>${l}</span></button>`).join('')}</div>`}
 export function renderGrowth(): void {
   const st=S.growth.settings||{},rows=growthRows(),tk=todayKey();
   const hasBirth=!!st.birth,V=S.gview==='l'?'l':'w',isW=V==='w';

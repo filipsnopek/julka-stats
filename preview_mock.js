@@ -38,9 +38,11 @@
  let grows=gpts.map(([a,w,l])=>({id:id(),d:dk(new Date(birth.getFullYear(),birth.getMonth(),birth.getDate()+a)),w,l,note:a===0?'pôrod':a===28?'pediatrička':''}));
  let sups=[{k:'d',n:'Vitamín D',i:'sun',a:true},{k:'p',n:'Probiotiká',i:'probio',a:true},{k:'s',n:'Simetikón',i:'wind',a:true}];
  let foods=[{id:id(),d:dk(new Date(now.getFullYear(),now.getMonth(),now.getDate()-6)),name:'Mrkva',r:'ok',note:'',who:'Mama'},{id:id(),d:dk(new Date(now.getFullYear(),now.getMonth(),now.getDate()-3)),name:'Jablko',r:'tummy',note:'trochu nafúknuté',who:'Ocko'}];
+ let teeth=[{code:'81',d:dk(new Date(now.getFullYear(),now.getMonth(),now.getDate()-20)),note:''},{code:'71',d:dk(new Date(now.getFullYear(),now.getMonth(),now.getDate()-12)),note:'bolestivé'}];
+ let health=[{id:id(),d:dk(new Date(birth.getFullYear(),birth.getMonth()+2,birth.getDate()+8)),t:'v',key:'hexa1',name:'Hexavakcína + pneumokok, 1. dávka',note:''},{id:id(),d:dk(new Date(birth.getFullYear(),birth.getMonth()+1,birth.getDate()+3)),t:'p',key:'',name:'3. prehliadka',note:'všetko v poriadku'}];
  let mss=[{id:id(),d:dk(new Date(birth.getFullYear(),birth.getMonth(),birth.getDate()+38)),icon:'heart',title:'Prvý úsmev',note:'pre babku'}];
  const clone=o=>JSON.parse(JSON.stringify(o));
- const st=()=>({entries:clone(entries).sort((a,b)=>a.t<b.t?-1:1),growth:{settings:settings,rows:clone(grows)},ms:clone(mss),sups:clone(sups),foods:clone(foods),me:'test@example.com'});
+ const st=()=>({entries:clone(entries).sort((a,b)=>a.t<b.t?-1:1),growth:{settings:settings,rows:clone(grows)},ms:clone(mss),sups:clone(sups),foods:clone(foods),teeth:clone(teeth),health:clone(health),me:'test@example.com'});
  const api={
   getState:()=>st(),
   addEntry:e=>{if(!entries.some(x=>x.id===e.id))entries.push(Object.assign({},e,{id:e.id||id()}));return st()},
@@ -59,6 +61,11 @@
   addFood:f=>{if(!foods.some(x=>x.id===f.id))foods.push(Object.assign({},f,{id:f.id||id()}));return st()},
   updateFood:f=>{foods=foods.map(x=>x.id===f.id?Object.assign({},x,f):x);return st()},
   deleteFood:i=>{foods=foods.filter(x=>x.id!==i);return st()},
+  setTooth:t=>{teeth=teeth.filter(x=>x.code!==t.code).concat([t]);return st()},
+  clearTooth:c=>{teeth=teeth.filter(x=>x.code!==c);return st()},
+  addHealth:h=>{if(!health.some(x=>x.id===h.id))health.push(Object.assign({},h,{id:h.id||id()}));return st()},
+  updateHealth:h=>{health=health.map(x=>x.id===h.id?Object.assign({},x,h):x);return st()},
+  deleteHealth:i=>{health=health.filter(x=>x.id!==i);return st()},
   removeSup:k=>{sups.forEach(x=>{if(x.k===k)x.a=false});return st()}
  };
  const realFetch=window.fetch.bind(window);

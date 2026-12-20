@@ -1,6 +1,6 @@
-import type { AppState, Entry, Food, FoodReact, Growth, GrowthRow, Milestone } from './types.js';
+import type { AppState, Entry, Food, FoodReact, Growth, GrowthRow, Health, HealthType, Milestone, Tooth } from './types.js';
 
-export type Tab = 'today' | 'hist' | 'stats' | 'growth' | 'ms';
+export type Tab = 'today' | 'hist' | 'stats' | 'ms' | 'health';
 
 export interface AppStore {
   entries: Entry[];
@@ -11,10 +11,18 @@ export interface AppStore {
   ms: Milestone[];
   mtemps: Milestone[];
   foods: Food[];
+  teeth: Tooth[];
+  health: Health[];
+  /** upravovaný zub (kód FDI) a záznam zdravia */
+  tedit: string | null;
+  hedit: string | null;
+  hkey: string;
+  ht: HealthType;
   fedit: string | null;
   fr: FoodReact;
   gview: 'w' | 'l';
-  sview: 'k' | 's' | 'd' | 'p';
+  sview: 'k' | 's' | 'd';
+  hview: 'p' | 'z' | 'h' | 'r';
   medit: string | null;
   micon: string;
   gediting: string | null;
@@ -41,8 +49,8 @@ export interface AppStore {
 }
 
 export const S: AppStore = {
-  entries: [], temps: [], growth: { settings: {}, rows: [] }, gtemps: [], ms: [], mtemps: [], foods: [], fedit: null, fr: 'ok',
-  gview: 'w', sview: 'k', medit: null, micon: 'g_uspech', gediting: null, tab: 'today', me: '', who: '',
+  entries: [], temps: [], growth: { settings: {}, rows: [] }, gtemps: [], ms: [], mtemps: [], foods: [], teeth: [], health: [], tedit: null, hedit: null, hkey: '', ht: 'p', fedit: null, fr: 'ok',
+  gview: 'w', sview: 'k', hview: 'r', medit: null, micon: 'g_uspech', gediting: null, tab: 'today', me: '', who: '',
   inflight: 0, loaded: false, month: '', chartDay: '', open: new Set(), histCount: 14,
   editing: null, supBusy: new Set(), formType: 'k', tmpN: 0, gsel: null, gtips: {},
 };

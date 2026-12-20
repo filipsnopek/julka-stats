@@ -59,6 +59,13 @@ export interface Milestone {
   note: string;
 }
 
+/** Prvé prerezanie mliečneho zuba (code = označenie FDI 51–85). */
+export interface Tooth { code: string; d: string; note: string }
+export type HealthType = 'v' | 'p' | 'o';
+/** Očkovanie / prehliadka / iný zdravotný záznam; key = kľúč odporúčaného záznamu (prázdny pri vlastnom). */
+export interface Health { id: string; d: string; t: HealthType; key: string; name: string; note: string }
+export type HealthInput = Omit<Health, 'id'> & { id?: string };
+
 /** Odpoveď getState a všetkých zápisových volaní. */
 export interface AppState {
   entries: Entry[];
@@ -66,6 +73,8 @@ export interface AppState {
   ms?: Milestone[];
   sups?: Sup[];
   foods?: Food[];
+  teeth?: Tooth[];
+  health?: Health[];
   me?: string;
 }
 
@@ -91,6 +100,7 @@ export type ApiFn =
   | 'addGrowth' | 'updateGrowth' | 'deleteGrowth'
   | 'addMilestone' | 'updateMilestone' | 'deleteMilestone'
   | 'addFood' | 'updateFood' | 'deleteFood'
+  | 'setTooth' | 'clearTooth' | 'addHealth' | 'updateHealth' | 'deleteHealth'
   | 'addSup' | 'removeSup' | 'updateSettings' | 'backupStatus' | 'backupRun';
 
 export interface ApiOk<T> { ok: true; data: T }
