@@ -46,7 +46,8 @@ export function statsZ(): string {
     <div class="card teeth" style="margin-top:12px">
       <p class="tlab">Horné zuby</p><div class="trow">${UP.map(toothBtn).join('')}</div>
       <p class="tlab">Dolné zuby</p><div class="trow">${LO.map(toothBtn).join('')}</div>
-      <p class="sub" style="margin:10px 4px 0">Klepni na zub a zapíš, kedy sa prerezal. Prerezávanie je veľmi individuálne, rozdiely o niekoľko mesiacov sú bežné.</p>
+      <p class="sub" style="margin:10px 4px 0">Klepni na zub a zapíš, kedy sa prerezal.</p>
+      <p class="fine" style="margin:6px 4px 0">Prerezávanie je veľmi individuálne, rozdiely o niekoľko mesiacov sú bežné. Veky v dialógu sú orientačné.</p>
     </div>
     ${rows ? `<h2>Poradie prerezania</h2><div class="card"><ul class="list">${rows}</ul></div>` : ''}`;
 }
@@ -149,11 +150,11 @@ export function statsH(): string {
     <div class="card"><ul class="list">${vac}${freeV}</ul></div>
     <button type="button" class="btn block" data-addh="o" style="margin-top:10px">＋ Iné očkovanie alebo záznam</button>
     <h2>Preventívne prehliadky</h2>
-    <p class="sub" style="margin:0 4px 8px">V prvom roku má dieťa nárok na 9 prehliadok (aspoň 3 v prvých troch mesiacoch). Zapísané v 1. roku: <b>${p1} z 9</b>.</p>
+    <p class="sub" style="margin:0 4px 8px">Zapísané v 1. roku: <b>${p1} z 9</b></p>
     <div class="card"><ul class="list">${pre}${freeP}</ul></div>
     <button type="button" class="btn primary block" data-addh="p" style="margin-top:10px">＋ Prehliadka</button>
     ${other ? `<h2>Ostatné záznamy</h2><div class="card"><ul class="list">${other}</ul></div>` : ''}
-    <p class="sub" style="margin:14px 4px">Orientačný prehľad podľa očkovacieho kalendára ÚVZ SR (2025) a zákona o preventívnych prehliadkach. Presné termíny určí pediater, môžu sa líšiť a menia sa.</p>`;
+    <p class="fine">Odporúčania sú orientačné: očkovací kalendár ÚVZ SR (2025) a zákon o preventívnych prehliadkach. V 1. roku má dieťa nárok na 9 prehliadok (aspoň 3 v prvých troch mesiacoch). Presné termíny určí pediater, môžu sa líšiť a menia sa.</p>`;
 }
 
 export function openHealth(init: Partial<HealthInput>): void {

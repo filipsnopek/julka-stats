@@ -53,8 +53,8 @@ function algCard(): string {
     return `<div class="${cls}">${ic(a.ic)}<span><b>${a.n}</b><small>${sub}</small></span></div>`;
   }).join('');
   return `<h2>Alergény</h2><div class="card"><div class="alg">${cells}</div>
-    <p class="sub" style="margin:0 14px 12px">Nové potraviny tento týždeň: <b>${week.length}</b>${week.length ? ' (' + week.map(f => esc(f.name)).join(', ') + ')' : ''}.
-    Nové potraviny sa zvyčajne zavádzajú po jednej s odstupom 2 – 3 dní. O zaradení alergénov sa poraď s pediatrom.</p></div>`;
+    <p class="sub" style="margin:0 14px 8px;padding-top:4px">Nové potraviny tento týždeň: <b>${week.length}</b>${week.length ? ' (' + week.map(f => esc(f.name)).join(', ') + ')' : ''}.
+    </p><p class="fine" style="margin:0 14px 12px">Odporúčanie: nové potraviny zavádzať po jednej s odstupom 2 – 3 dní. O zaradení alergénov sa poraď s pediatrom.</p></div>`;
 }
 
 /** Upozornenie v dialógu, keď sa pridáva nový alergén alebo ďalšia nová potravina krátko po predošlej. */
