@@ -1,5 +1,6 @@
 import { nf, shortDate, viewSw } from './growth.js';
 import { statsP } from './foods.js';
+import { stage } from './stage.js';
 import { SUPS } from './icons.js';
 import { S } from './state.js';
 import type { DayGroup, Entry } from './types.js';
@@ -125,9 +126,9 @@ export function statsD(list: Entry[], months: string[]): string {
 }
 export function drawStatsCharts(): void {if(S.sview==='s')drawStoolCharts();else if(!S.sview||S.sview==='k')drawCharts()}
 export function renderStats(): void {
-  const list=all(),months=monthsAvailable(),V=S.sview||'k';
+  const list=all(),months=monthsAvailable(),showP=stage()==='solids'||S.foods.length>0,V=S.sview==='p'&&!showP?'k':S.sview||'k';
   if(!S.month||!months.includes(S.month))S.month=months[0];
-  const sw=viewSw('data-sv',[['k','Kŕmenie','bottle'],['s','Stolica','poop'],['d','Doplnky','pill'],['p','Príkrmy','spoon']],V);
+  const sw=viewSw('data-sv',[['k','Kŕmenie','bottle'],['s','Stolica','poop'],['d','Doplnky','pill'],...(showP?[['p','Príkrmy','spoon'] as [string,string,string]]:[])],V);
   let body: string;
   if(V==='s')body=statsS(list,months);
   else if(V==='d')body=statsD(list,months);
