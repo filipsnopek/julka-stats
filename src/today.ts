@@ -1,4 +1,6 @@
 import { foodRows, solidsCard } from './foods.js';
+import { healthReminder } from './health.js';
+import { histSw } from './stats.js';
 import { stage } from './stage.js';
 import { animateBottle } from './anim.js';
 import { ageD, fmtAge } from './growth.js';
@@ -142,6 +144,7 @@ export function renderToday(): void {
       <button class="act feed" data-add="k"><span class="plus" aria-hidden="true">+</span><span class="e">${ic('bottle')}</span><span class="lbl"><small>Pridať</small>kŕmenie</span></button>
       <button class="act poop" data-add="s"><span class="plus" aria-hidden="true">+</span><span class="e">${ic('poop')}</span><span class="lbl"><small>Pridať</small>stolicu</span></button>
     </div>
+    ${healthReminder()}
     ${stage()==='solids'?solidsCard():''}
     ${supBar(t.items)}
     <h2>Dnešné záznamy</h2>
@@ -159,7 +162,7 @@ export function renderHist(): void {
   const keys=[...g.keys()].sort().reverse();
   const maxMl=Math.max(1,...[...g.values()].map(d=>d.ml));
   const shown=keys.slice(0,S.histCount);
-  $('p-hist').innerHTML=`
+  $('p-hist').innerHTML=histSw()+`
     <div class="toolbar" style="justify-content:space-between;margin-bottom:2px">
       <h2 style="margin:6px 2px">História</h2>
       <button class="btn primary sm" data-add="k" data-any="1">＋ Pridať záznam</button>

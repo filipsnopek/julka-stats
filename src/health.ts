@@ -1,6 +1,6 @@
 import { syncDates } from './datefield.js';
 import { statsP } from './foods.js';
-import { renderGrowth, viewSw } from './growth.js';
+import { viewSw } from './growth.js';
 import { stage } from './stage.js';
 import { ic } from './icons.js';
 import { render } from './render.js';
@@ -22,6 +22,7 @@ const T_KIND: Record<string, { n: string; up: string; lo: string }> = {
 const T_SIDE: Record<string, string> = { '5': 'horný pravý', '6': 'horný ľavý', '7': 'dolný ľavý', '8': 'dolný pravý' };
 const UP = ['55', '54', '53', '52', '51', '61', '62', '63', '64', '65'];
 const LO = ['85', '84', '83', '82', '81', '71', '72', '73', '74', '75'];
+export const toothLabel = (c: string): string => toothName(c);
 const toothName = (c: string): string => `${T_SIDE[c[0]]} ${T_KIND[c[1]].n}`;
 const toothTyp = (c: string): string => (c[0] === '5' || c[0] === '6' ? T_KIND[c[1]].up : T_KIND[c[1]].lo);
 const tDlg = (): HTMLDialogElement => $<HTMLDialogElement>('tDlg');
@@ -209,15 +210,32 @@ export function initHealth(): void {
   $('hDel').onclick = () => { void deleteHealthDlg(); };
 }
 
-/** Záložka Zdravie: očkovanie a prehliadky, rast, príkrmy, zuby. */
-export function renderHealth(): void {
-  const showP = stage() === 'solids' || S.foods.length > 0, showZ = showP || S.teeth.length > 0;
-  const V = (S.hview === 'p' && !showP) || (S.hview === 'z' && !showZ) ? 'r' : S.hview;
-  const opts: [string, string, string][] = [['r', 'Rast', 'ruler']];
-  if (showP) opts.push(['p', 'Príkrmy', 'spoon']);
-  opts.push(['h', 'Očkovanie', 'g_ui_srdce']);
-  if (showZ) opts.push(['z', 'Zuby', 'g_zubok']);
-  const sw = viewSw('data-hv', opts, V, 4);
-  $('p-health').innerHTML = sw + (V === 'r' ? '<div id="p-growth"></div>' : V === 'p' ? statsP() : V === 'z' ? statsZ() : statsH());
-  if (V === 'r') renderGrowth();
+export const showSolids = (): boolean => stage() === 'solids' || S.foods.length > 0;
+export const showTeeth = (): boolean => showSolids() || S.teeth.length > 0;
+
+/** Pripomienka na Dnes: najbližšie očkovania a prehliadky (teraz, do 30 dní alebo po termíne). */
+export function healthReminder(): string {
+  const due = RECS.filter(r => !S.health.some(h => h.key === r.key)).map(r => ({ r, s: recState(r) })).filter(x => x.s === 'now' || x.s === 'soon' || x.s === 'late');
+  if (!due.length) return '';
+  due.sort((a, b) => a.r.from - b.r.from);
+  const rows = due.slice(0, 2).map(({ r, s }) => `<button type="button" class="remrow" data-gohv="h"><span class="ico o" style="background:var(--feed-soft)">${ic('g_ui_srdce')}</span>
+    <span class="rmain"><b>${esc(r.name)}</b><small>odporúčané: ${r.when}</small></span><span class="pill hst ${s}">${H_LAB[s]}</span></button>`).join('');
+  return `<div class="card reminder"><div class="remh">Zdravie</div>${rows}</div>`;
 }
+
+/** Prepínač pohľadov záložky Vývoj. */
+export function devSw(): string {
+  const opts: [string, string, string][] = [['r', 'Rast', 'ruler'], ['m', 'Míľniky', 'g_ui_milniky']];
+  if (showSolids()) opts.push(['p', 'Príkrmy', 'spoon']);
+  if (showTeeth()) opts.push(['z', 'Zuby', 'g_zubok']);
+  const ok = opts.some(o => o[0] === S.dview);
+  return viewSw('data-dv', opts, ok ? S.dview : 'r', 4);
+}
+/** Záložka Vývoj: pohľady Príkrmy a Zuby (Rast a Míľniky majú vlastné moduly). */
+export function renderDev(): void {
+  const ok = (S.dview === 'p' && showSolids()) || (S.dview === 'z' && showTeeth());
+  if (!ok) S.dview = 'r';
+  $('p-dev').innerHTML = devSw() + (S.dview === 'p' ? statsP() : statsZ());
+}
+/** Záložka Zdravie: očkovanie a prehliadky. */
+export function renderHealth(): void { $('p-health').innerHTML = statsH(); }

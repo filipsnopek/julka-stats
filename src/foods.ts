@@ -116,7 +116,8 @@ export function solidsCard(): string {
   const chips = today.length ? `<div class="sol-chips">${today.map(f => `<button type="button" class="sol-chip ${REACT[f.r]?.cls || ''}" data-editf="${esc(f.id)}">${esc(f.name)}</button>`).join('')}</div>` : '';
   return `<div class="card solids"><div class="sol-h"><span class="ico o" style="background:var(--feed-soft)">${ic('g_kasa')}</span>
     <span class="rmain"><b>Príkrmy</b><small>${sub}</small></span>
-    <button type="button" class="btn primary sm" data-addf>＋ Príkrm</button></div>${chips}</div>`;
+    <button type="button" class="btn primary sm" data-addf>＋ Príkrm</button></div>${chips}
+    <button type="button" class="sol-link" data-gohv="p">Prehľad a alergény ›</button></div>`;
 }
 
 function paintReact(): void {

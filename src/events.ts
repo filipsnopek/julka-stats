@@ -5,7 +5,7 @@ import { ic } from './icons.js';
 import { initSupMgr } from './supmgr.js';
 import { initSettings, openSettings } from './settings.js';
 import { initFoods, openFood, saveFood } from './foods.js';
-import { initHealth, renderHealth, openHealth, openTooth, saveHealth, saveTooth } from './health.js';
+import { initHealth, openHealth, openTooth, saveHealth, saveTooth } from './health.js';
 import { M_CATS, showCat, M_ICONS, M_ICON_NAME, M_SUG, deleteM, mDlg, openM, pickIcon, renderMs, saveM } from './milestones.js';
 import { render, tickAgo } from './render.js';
 import { S } from './state.js';
@@ -23,7 +23,7 @@ import { askName, showWho } from './who.js';
 const targetEl = (ev: Event): Element | null => (ev.target instanceof Element ? ev.target : null);
 
 document.addEventListener('click', ev => {
-  const t = targetEl(ev)?.closest<HTMLElement>('[data-tab],[data-add],[data-edit],[data-day],[data-addg],[data-editg],[data-addm],[data-editm],[data-gv],[data-sv],[data-hv],[data-addf],[data-editf],[data-tooth],[data-addh],[data-edith],[data-keyh],[data-sup],[data-msall],[data-hmore],#toastAct,#more');
+  const t = targetEl(ev)?.closest<HTMLElement>('[data-tab],[data-add],[data-edit],[data-day],[data-addg],[data-editg],[data-addm],[data-editm],[data-gv],[data-sv],[data-dv],[data-gohv],[data-hs],[data-addf],[data-editf],[data-tooth],[data-addh],[data-edith],[data-keyh],[data-sup],[data-msall],[data-hmore],#toastAct,#more');
   if (!t) return;
   if (t.id === 'toastAct') { runToastAction(); return; }
   if (t.dataset.hmore !== undefined) { ev.preventDefault(); const m = t.closest('.hero')?.querySelector<HTMLElement>('.h2more'); if (m) { const closed = m.classList.toggle('closed'); m.toggleAttribute('inert', closed); t.setAttribute('aria-expanded', String(!closed)); store('heroMore', closed ? '0' : '1'); } return; }
@@ -38,7 +38,9 @@ document.addEventListener('click', ev => {
   }
   else if (t.dataset.gv) { markFresh(); S.gview = t.dataset.gv as 'w' | 'l'; S.gsel = null; renderGrowth(); }
   else if (t.dataset.sv) { markFresh(); S.sview = t.dataset.sv as 'k' | 's' | 'd'; renderStats(); }
-  else if (t.dataset.hv) { markFresh(); S.hview = t.dataset.hv as 'p' | 'z' | 'h' | 'r'; renderHealth(); }
+  else if (t.dataset.gohv) { markFresh(); if (t.dataset.gohv === 'p') { S.tab = 'dev'; S.dview = 'p'; } else S.tab = 'health'; render(); window.scrollTo(0, 0); }
+  else if (t.dataset.dv) { markFresh(); S.dview = t.dataset.dv as 'r' | 'm' | 'p' | 'z'; render(); }
+  else if (t.dataset.hs) { markFresh(); S.hsview = t.dataset.hs as 'l' | 's'; render(); }
   else if (t.dataset.addf !== undefined) { openFood({ d: todayKey() }); }
   else if (t.dataset.editf) { const f = S.foods.find(x => x.id === t.dataset.editf); if (f) openFood(f); }
   else if (t.dataset.tooth) { openTooth(t.dataset.tooth); }
@@ -158,7 +160,7 @@ $('nameForm').addEventListener('submit', () => {
 window.addEventListener('resize', () => {
   clearTimeout(window._rz);
   window._rz = window.setTimeout(() => {
-    if (S.loaded) { if (S.tab === 'stats') drawStatsCharts(); else if (S.tab === 'health' && S.hview === 'r') renderGrowth(); }
+    if (S.loaded) { if (S.tab === 'hist' && S.hsview === 's') drawStatsCharts(); else if (S.tab === 'dev' && S.dview === 'r') renderGrowth(); }
   }, 150);
 });
 document.addEventListener('visibilitychange', () => { if (!document.hidden) { void refresh(); tickAgo(); } });

@@ -1,4 +1,5 @@
 import { syncDates } from './datefield.js';
+import { devSw } from './health.js';
 import { ic } from './icons.js';
 import { announceMs, kgTxt, milestones } from './milestones.js';
 import { render } from './render.js';
@@ -136,7 +137,7 @@ export function renderGrowth(): void {
       <span class="rmain"><b>${isW?nf(r.w!)+' g':nf(r.l!,1)+' cm'}</b>${bits?`<small>${bits}</small>`:''}</span>
       ${pos}<span class="rtime" style="font-size:14px">${shortDate(r.d)}</span></button></li>`;
   }).join('');
-  $('p-growth').innerHTML=`
+  $('p-growth').innerHTML=devSw()+`
     <div class="toolbar" style="justify-content:space-between;margin-bottom:2px">
       <h2 style="margin:6px 2px">Rast</h2>
       <button class="btn primary sm" data-addg="1">＋ Pridať meranie</button>

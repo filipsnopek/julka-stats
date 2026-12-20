@@ -1,6 +1,6 @@
 import type { AppState, Entry, Food, FoodReact, Growth, GrowthRow, Health, HealthType, Milestone, Tooth } from './types.js';
 
-export type Tab = 'today' | 'hist' | 'stats' | 'ms' | 'health';
+export type Tab = 'today' | 'hist' | 'dev' | 'health';
 
 export interface AppStore {
   entries: Entry[];
@@ -22,7 +22,9 @@ export interface AppStore {
   fr: FoodReact;
   gview: 'w' | 'l';
   sview: 'k' | 's' | 'd';
-  hview: 'p' | 'z' | 'h' | 'r';
+  /** História: záznamy / štatistiky; Vývoj: rast, míľniky, príkrmy, zuby */
+  hsview: 'l' | 's';
+  dview: 'r' | 'm' | 'p' | 'z';
   medit: string | null;
   micon: string;
   gediting: string | null;
@@ -50,7 +52,7 @@ export interface AppStore {
 
 export const S: AppStore = {
   entries: [], temps: [], growth: { settings: {}, rows: [] }, gtemps: [], ms: [], mtemps: [], foods: [], teeth: [], health: [], tedit: null, hedit: null, hkey: '', ht: 'p', fedit: null, fr: 'ok',
-  gview: 'w', sview: 'k', hview: 'r', medit: null, micon: 'g_uspech', gediting: null, tab: 'today', me: '', who: '',
+  gview: 'w', sview: 'k', hsview: 'l', dview: 'r', medit: null, micon: 'g_uspech', gediting: null, tab: 'today', me: '', who: '',
   inflight: 0, loaded: false, month: '', chartDay: '', open: new Set(), histCount: 14,
   editing: null, supBusy: new Set(), formType: 'k', tmpN: 0, gsel: null, gtips: {},
 };

@@ -5,6 +5,7 @@ import { ic } from './icons.js';
 import { render } from './render.js';
 import { S } from './state.js';
 import type { DayGroup, GrowthRow, Milestone, MilestoneInput } from './types.js';
+import { devSw, toothLabel } from './health.js';
 import { applyState, mutate, refresh } from './sync.js';
 import { toast } from './toast.js';
 import { all, groupByDay } from './today.js';
@@ -70,6 +71,11 @@ export function milestones(): MsItem[] {
   const add=(kind: string,v: number,id: string,d: string,e: string,t: string,sub: string)=>out.push({kind,v,id,d,e,t,sub});
   // vlastné
   S.ms.concat(S.mtemps).forEach(m=>out.push({kind:'c',v:0,id:'c'+m.id,cid:m.id,d:m.d,e:ic(m.icon),t:m.title,sub:m.note||''}));
+  // zuby (z pohľadu Zuby)
+  const tt=[...S.teeth].sort((a,b)=>(a.d<b.d?-1:a.d>b.d?1:0));
+  if(tt.length>=1)add('t',1,'t1',tt[0].d,ic('g_zubok'),'Prvý zub',toothLabel(tt[0].code));
+  if(tt.length>=10)add('t',10,'t10',tt[9].d,ic('g_zubok'),'10 zubov','');
+  if(tt.length>=20)add('t',20,'t20',tt[19].d,ic('g_zubok'),'Všetkých 20 zubov','');
   // hmotnosť
   const wR=rows.filter(r=>r.w!=null) as (GrowthRow&{w:number})[],bw=st.bw;
   if(wR.length){
@@ -111,13 +117,14 @@ export function nextGoals(): string[] {
     if(nx){const dd=ageD(nx[0],tk);out.push(`${ic('g_narodeniny')} ${nx[1]} · o ${dd} ${dd===1?'deň':dd<5?'dni':'dní'}`)}}
   return out;
 }
-export const MS_GROUPS: [string,string[]][]=[['Naše míľniky',['c']],['Rast',['w','l','b']],['Kŕmenie',['f','rb','rd','rg']],['Vek',['a']]];
+export const MS_GROUPS: [string,string[]][]=[['Naše míľniky',['c']],['Zuby',['t']],['Rast',['w','l','b']],['Kŕmenie',['f','rb','rd','rg']],['Vek',['a']]];
 export function msRow(m: MsItem, tk: string): string {const dd=ageD(tk,m.d),fresh=dd>=0&&dd<=7;
   const c=m.kind==='c',tg=c?`button data-editm="${esc(m.cid)}"`:'div';
   return`<li><${tg} class="row ms${c&&String(m.cid).startsWith('tmp')?' pending':''}"><span class="ico o" style="background:var(--feed-soft)">${m.e}</span>
     <span class="rmain"><b>${esc(m.t)}</b>${m.sub?`<small>${esc(m.sub)}</small>`:''}</span>
     ${fresh?'<span class="pill s">NOVÉ</span>':''}<span class="rtime" style="font-size:14px">${shortDate(m.d)}</span></${c?'button':'div'}></li>`}
 export function renderMs(): void {
+  const sw=devSw();
   const ms=milestones(),tk=todayKey(),goals=nextGoals();let h='';
   if(!ms.length)h=`<div class="card empty"><span class="big">${ic('g_uspech')}</span>Prvé míľniky pribudnú po zapísaní meraní a kŕmení.</div>`;
   else{
@@ -129,7 +136,7 @@ export function renderMs(): void {
       h+=`<h2>${name}</h2><div class="card"><ul class="list">${show.map(m=>msRow(m,tk)).join('')}</ul></div>`;
     }
   }
-  $('p-ms').innerHTML=`<div class="toolbar" style="justify-content:space-between;margin-bottom:2px"><h2 style="margin:6px 2px">Míľniky</h2><button class="btn primary sm" data-addm="1">＋ Pridať míľnik</button></div>${h}`;
+  $('p-ms').innerHTML=sw+`<div class="toolbar" style="justify-content:space-between;margin-bottom:2px"><h2 style="margin:6px 2px">Míľniky</h2><button class="btn primary sm" data-addm="1">＋ Pridať míľnik</button></div>${h}`;
 }
 export function announceMs(before: MsItem[]): void {
   try{

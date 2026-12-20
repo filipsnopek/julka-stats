@@ -123,6 +123,7 @@ export function statsD(list: Entry[], months: string[]): string {
   return`<h2 style="margin-top:12px">Doplnky v mesiaci</h2>${monthSelHtml(months)}${cards}`;
 }
 export function drawStatsCharts(): void {if(S.sview==='s')drawStoolCharts();else if(!S.sview||S.sview==='k')drawCharts()}
+export function histSw(): string {return viewSw('data-hs',[['l','Záznamy','cal'],['s','Štatistiky','chart']],S.hsview)}
 export function renderStats(): void {
   const list=all(),months=monthsAvailable(),V=S.sview||'k';
   if(!S.month||!months.includes(S.month))S.month=months[0];
@@ -153,7 +154,7 @@ export function renderStats(): void {
       <div class="card"><h3>Dávky počas dňa</h3><div class="f" style="margin:6px 4px 8px"><input type="date" id="chDay" value="${S.chartDay}" aria-label="Deň pre graf dávok"></div><div id="ch3"></div></div>
     </div>`;
   }
-  $('p-stats').innerHTML=sw+body;
+  $('p-stats').innerHTML=histSw()+sw+body;
   drawStatsCharts();
 }
 export function drawCharts(): void {
