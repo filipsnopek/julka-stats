@@ -364,6 +364,13 @@ button.sc.add-unused{grid-column:1/-1;min-height:0;padding:8px;text-align:center
 #stageSel button[aria-pressed=true]{background:var(--feed);border-color:var(--feed);color:#fff}
 .setsec{border-top:2px solid var(--line);padding:14px 0 6px;margin-top:10px}.setsec:first-of-type{border-top:0;margin-top:0;padding-top:0}
 .setsec h4{margin:0 0 10px;font-size:15px}
+details.setsec{padding:0;margin-top:0}
+details.setsec>summary{list-style:none;cursor:pointer;display:flex;justify-content:space-between;align-items:center;padding:14px 2px;font-weight:800;font-size:15px;min-height:44px}
+details.setsec>summary::-webkit-details-marker{display:none}
+details.setsec>summary::after{content:"";width:9px;height:9px;border-right:2.5px solid var(--muted);border-bottom:2.5px solid var(--muted);transform:rotate(45deg);margin:-4px 4px 0 0;transition:transform .2s}
+details.setsec[open]>summary::after{transform:rotate(-135deg);margin-top:4px}
+details.setsec[open]{padding-bottom:10px}
+details.setsec:first-of-type{border-top:0}
 .row2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 #setSheet{padding-bottom:calc(18px + env(safe-area-inset-bottom))}
 .chip.gear{padding:6px 9px}
@@ -875,7 +882,7 @@ header #who{padding:3px;min-height:36px}header .chip.gear{width:38px;height:38px
 <dialog id="setDlg" aria-labelledby="setTitle"><div class="sheet" id="setSheet">
   <h3 id="setTitle">Nastavenia</h3>
 
-  <section class="setsec"><h4>Dieťatko</h4>
+  <details class="setsec" open><summary>Dieťatko</summary>
     <form id="setBaby" autocomplete="off">
       <div class="f"><label for="setName">Meno</label><input type="text" id="setName" maxlength="40" placeholder="napr. Julka"></div>
       <div class="f"><label for="setBirth">Dátum narodenia</label><input type="date" id="setBirth"></div>
@@ -885,27 +892,30 @@ header #who{padding:3px;min-height:36px}header .chip.gear{width:38px;height:38px
       </div>
       <button type="submit" class="btn primary block" id="setBabyOk">Uložiť údaje</button>
     </form>
-  </section>
+  </details>
 
-  <section class="setsec"><h4>Doplnky a lieky</h4>
+  <details class="setsec"><summary>Doplnky a lieky</summary>
     <div id="supList" class="suplist"></div>
     <form id="supMgrForm">
       <div class="f"><label for="supNew">Nový doplnok alebo liek</label><input id="supNew" type="text" maxlength="30" autocomplete="off" placeholder="napr. Železo"></div>
       <div class="f"><label>Ikonka</label><div class="icpick supicons" id="supIcons" role="radiogroup" aria-label="Ikonka"></div></div>
       <button type="submit" class="btn primary block" id="supMgrAdd">Pridať</button>
     </form>
-  </section>
+  </details>
 
-  <section class="setsec"><h4>Vzhľad a meno</h4>
+  <details class="setsec"><summary>Vzhľad a zobrazenie</summary>
   <div class="f"><label>Vzhľad</label><div class="chips" id="themeSel" style="grid-template-columns:repeat(3,1fr);margin:0" role="group" aria-label="Vzhľad"><button type="button" data-th="auto">Auto</button><button type="button" data-th="light">Svetlý</button><button type="button" data-th="dark">Tmavý</button></div></div>
     <div class="f"><label>Zobrazenie podľa veku</label><div class="chips" id="stageSel" style="grid-template-columns:repeat(3,1fr);margin:0" role="group" aria-label="Zobrazenie podľa veku"><button type="button" data-st="auto">Automaticky</button><button type="button" data-st="baby">0–6 mes.</button><button type="button" data-st="solids">6–12 mes.</button></div><p class="sub" style="margin:6px 2px 0">Automaticky sa prepne podľa veku dieťatka. Od 6 mesiacov pribudne na obrazovke Dnes karta Príkrmy.</p></div>
-    <div class="f"><label>Kto zapisuje</label><button type="button" class="btn block" id="setWho"></button></div>
-  </section>
+    </details>
 
-  <section class="setsec"><h4>Záloha</h4>
+  <details class="setsec"><summary>Kto zapisuje</summary>
+    <div class="f"><label for="setWho">Zapisujem ako</label><button type="button" class="btn block" id="setWho"></button></div>
+  </details>
+
+  <details class="setsec"><summary>Záloha</summary>
     <p class="sub" id="bkTxt" style="margin:0 0 10px">Načítavam…</p>
     <button type="button" class="btn block" id="bkNow">Zálohovať teraz</button>
-  </section>
+  </details>
 
   <button type="button" class="btn block" id="setClose" style="margin-top:6px">Zavrieť</button>
 </div></dialog>
