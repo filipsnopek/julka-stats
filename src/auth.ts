@@ -36,13 +36,21 @@ export async function showLogin(msg?: string): Promise<void> {
     google.accounts.id.renderButton($('gbtn'),{theme:'outline',size:'large',text:'signin_with',shape:'pill',locale:'sk',width:260});
   }catch(e){$('lerr').textContent=errMsg(e)}
 }
+/** Fotka z Google tokenu (rovnaká, akú vracia server); zobrazuje sa len z domény googleusercontent.com. */
+export function pictureFromCred(cred: string): string {
+  try {
+    const b = cred.split('.')[1].replace(/-/g, '+').replace(/_/g, '/');
+    const pic = String((JSON.parse(atob(b + '==='.slice((b.length + 3) % 4))) as { picture?: unknown }).picture || '');
+    return /^https:\/\/[a-z0-9.-]+\.googleusercontent\.com\//i.test(pic) ? pic : '';
+  } catch { return ''; }
+}
 async function onCred(resp: GoogleCredentialResponse): Promise<void> {
   $('lerr').textContent='Overujem…';
   try{
     const r=await fetch(CFG.apiUrl!,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({fn:'login',idToken:resp.credential})});
     let j: ApiOk<Session> | ApiErr;try{j=await r.json()}catch{throw new Error('Server neodpovedal správne.')}
     if(!j.ok)throw new Error(j.error||'Prihlásenie zlyhalo.');
-    setSess(j.data);$('login').hidden=true;$('lerr').textContent='';
+    setSess(j.data.picture?j.data:{...j.data,picture:pictureFromCred(resp.credential)});$('login').hidden=true;$('lerr').textContent='';
     boot();
   }catch(e){const m=errMsg(e);$('lerr').textContent=m==='Failed to fetch'?'Bez pripojenia – skús to znova.':m}
 }
