@@ -5,7 +5,7 @@ import { renderMs } from './milestones.js';
 import { S } from './state.js';
 import { fmtGap, renderStats } from './stats.js';
 import { renderHist, renderToday } from './today.js';
-import { $, ago, todayKey } from './util.js';
+import { $, ago, store, todayKey } from './util.js';
 
 /** Panel, ktorý sa pre aktuálnu záložku a jej pohľad zobrazuje. */
 export function paneId(): string {
@@ -17,7 +17,7 @@ export function paneId(): string {
 export function closeFab(): void {const f=document.getElementById('fab');if(f){f.classList.remove('open');document.getElementById('fabBtn')?.setAttribute('aria-expanded','false')}}
 export function render(keepScroll?: boolean): void {
   $('loading').hidden=true;
-  {const nm=S.growth.settings?.name,h1=document.querySelector('header h1');if(h1)h1.textContent=nm||'Bábätko';document.title=nm||'Bábätko'}
+  {const nm=S.growth.settings?.name,h1=document.querySelector('header h1');if(h1)h1.textContent=nm||'Bábätko';document.title=nm||'Bábätko';if(nm)store('babyName',nm)}
   {const b=S.growth.settings?.birth,el=$('hage'),t=b?ageText(b,todayKey()):'';el.hidden=!t;el.textContent=t}
   const pid=paneId();
   $('fab').hidden=S.tab!=='today';$('fabFood').hidden=!showSolids();if(S.tab!=='today')closeFab();

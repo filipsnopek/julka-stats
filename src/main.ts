@@ -12,6 +12,7 @@ import { askName, emailName, showWho } from './who.js';
 
 /* ---------- štart ---------- */
 applyTheme();initDateFields();S.who=store('who')||'';showWho();
+{const bn=store('babyName'),h1=document.querySelector('header h1');if(bn&&h1){h1.textContent=bn;document.title=bn}}
 document.querySelectorAll<HTMLElement>('[data-ic]').forEach(el => { if (!el.querySelector('.ic')) el.insertAdjacentHTML('afterbegin', ic(el.dataset.ic!)); });
 
 export function boot(): void {
