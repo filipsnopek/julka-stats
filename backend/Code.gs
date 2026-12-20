@@ -487,3 +487,56 @@ function fixFormats() {
   });
   return 'Hotovo';
 }
+
+
+// ============================================================
+// Automatická záloha (raz denne). Jednorazovo spusti installBackup().
+// Kópia celej tabuľky sa uloží na Google Disk do priečinka
+// "Julka" → "Julkine štatistiky - zálohy" (chýbajúce priečinky sa vytvoria). Drží sa posledných 30 denných kópií a po jednej
+// z každého mesiaca (kópia z 1. dňa v mesiaci sa nikdy nemaže).
+// ============================================================
+const BACKUP_PARENT = 'Julka';
+const BACKUP_FOLDER = 'Julkine štatistiky - zálohy';
+const BACKUP_KEEP_DAYS = 30;
+
+function backupFolder_() {
+  const p = DriveApp.getRootFolder().getFoldersByName(BACKUP_PARENT);
+  const parent = p.hasNext() ? p.next() : DriveApp.createFolder(BACKUP_PARENT);
+  const it = parent.getFoldersByName(BACKUP_FOLDER);
+  return it.hasNext() ? it.next() : parent.createFolder(BACKUP_FOLDER);
+}
+
+// Vytvorí dnešnú zálohu (ak už dnes existuje, nič nerobí) a vyčistí staré.
+function backupNow() {
+  const ss = ss_();
+  const folder = backupFolder_();
+  const today = Utilities.formatDate(new Date(), Session.getScriptTimeZone(), 'yyyy-MM-dd');
+  const name = 'Záloha ' + today;
+  if (!folder.getFilesByName(name).hasNext()) {
+    DriveApp.getFileById(ss.getId()).makeCopy(name, folder);
+  }
+  pruneBackups_(folder);
+  return name;
+}
+
+function pruneBackups_(folder) {
+  const limit = new Date(Date.now() - BACKUP_KEEP_DAYS * 86400000);
+  const files = folder.getFiles();
+  while (files.hasNext()) {
+    const f = files.next();
+    const m = /^Záloha (\d{4})-(\d{2})-(\d{2})$/.exec(f.getName());
+    if (!m) continue;                                  // cudzie súbory nechávame
+    if (m[3] === '01') continue;                       // mesačná kópia ostáva navždy
+    const d = new Date(+m[1], +m[2] - 1, +m[3]);
+    if (d < limit) f.setTrashed(true);
+  }
+}
+
+// Spusti raz ručne: nastaví denný časovač (okolo 3:00) a hneď urobí prvú zálohu.
+function installBackup() {
+  ScriptApp.getProjectTriggers().forEach(function (t) {
+    if (t.getHandlerFunction() === 'backupNow') ScriptApp.deleteTrigger(t);
+  });
+  ScriptApp.newTrigger('backupNow').timeBased().everyDays(1).atHour(3).create();
+  return backupNow();
+}
