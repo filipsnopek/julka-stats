@@ -140,10 +140,6 @@ export function renderToday(): void {
         ${dayStrip(t)}
       </div></div>
     </div>
-    <div class="actions">
-      <button class="act feed" data-add="k"><span class="plus" aria-hidden="true">+</span><span class="e">${ic('bottle')}</span><span class="lbl"><small>Pridať</small>kŕmenie</span></button>
-      <button class="act poop" data-add="s"><span class="plus" aria-hidden="true">+</span><span class="e">${ic('poop')}</span><span class="lbl"><small>Pridať</small>stolicu</span></button>
-    </div>
     ${healthReminder()}
     ${stage()==='solids'?solidsCard():''}
     ${supBar(t.items)}

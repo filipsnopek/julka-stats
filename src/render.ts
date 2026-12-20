@@ -13,10 +13,13 @@ export function paneId(): string {
   if(S.tab==='dev')return S.dview==='r'?'growth':S.dview==='m'?'ms':'dev';
   return S.tab;
 }
+/** Zavrie rozbalené plávajúce tlačidlo. */
+export function closeFab(): void {const f=document.getElementById('fab');if(f){f.classList.remove('open');document.getElementById('fabBtn')?.setAttribute('aria-expanded','false')}}
 export function render(keepScroll?: boolean): void {
   $('loading').hidden=true;
   {const b=S.growth.settings?.birth,el=$('hage'),t=b?ageText(b,todayKey()):'';el.hidden=!t;el.textContent=t}
   const pid=paneId();
+  $('fab').hidden=S.tab!=='today';if(S.tab!=='today')closeFab();
   for(const t of['today','hist','growth','ms','stats','dev','health'])$('p-'+t).hidden=pid!==t;
   for(const t of['today','hist','dev','health'])$('t-'+t).setAttribute('aria-selected',String(S.tab===t));
   if(pid==='today')renderToday();else if(pid==='hist')renderHist();else if(pid==='stats')renderStats();else if(pid==='growth')renderGrowth();else if(pid==='ms')renderMs();else if(pid==='dev')renderDev();else renderHealth();

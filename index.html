@@ -179,7 +179,7 @@ dialog::backdrop{background:rgba(10,8,5,.5)}
 #toast[hidden]{display:none}
 #toast:not([hidden]){animation:toastin .55s cubic-bezier(.3,1.7,.5,1)}
 @keyframes toastin{from{transform:translateX(-50%) translateY(40px) scale(.9);opacity:0}}
-.hello{position:fixed;bottom:calc(96px + env(safe-area-inset-bottom));right:12px;z-index:30;display:flex;align-items:center;gap:6px;pointer-events:none}
+.hello{position:fixed;bottom:calc(96px + env(safe-area-inset-bottom));left:12px;z-index:30;display:flex;align-items:center;gap:6px;pointer-events:none}
 .hbear{width:54px;height:54px;transform-origin:50% 90%;animation:wave .7s ease-in-out 3 .35s}
 .hbear .ic{width:100%;height:100%}
 .hbub{background:var(--card);color:var(--ink);font-weight:900;border-radius:16px 16px 4px 16px;padding:8px 12px;box-shadow:0 4px 14px rgba(0,0,0,.18)}
@@ -691,21 +691,38 @@ body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;ba
 /* hlavička: priehľadná, medvedík v zaoblenom štvorci, vek bábätka */
 header{height:auto;padding-bottom:14px;box-shadow:none;border-radius:0;background:linear-gradient(color-mix(in srgb,var(--bg) 78%,transparent) 62%,transparent);backdrop-filter:none;-webkit-backdrop-filter:none;border:0}
 header .wrap{height:64px;gap:12px;padding-top:6px;align-items:center}
-.hbear{position:relative;flex:none;width:46px;height:46px;padding:0;border-radius:16px;background:color-mix(in srgb,var(--card) 80%,transparent);border:2px solid var(--line);display:grid;place-items:center}
-.hbear .ic{width:38px;height:38px}
-.hbear .dot{position:absolute;right:-4px;bottom:-4px;box-sizing:content-box;border:2px solid var(--card);width:9px;height:9px}
-.hbear .dot.busy{width:8px;height:8px;background:var(--card);border:2.5px solid var(--poop);border-top-color:transparent}
+.hdbear{position:relative;flex:none;width:46px;height:46px;padding:0;border-radius:16px;background:color-mix(in srgb,var(--card) 80%,transparent);border:2px solid var(--line);display:grid;place-items:center}
+.hdbear .ic{width:38px;height:38px}
+.hdbear .dot{position:absolute;right:-4px;bottom:-4px;box-sizing:content-box;border:2px solid var(--card);width:9px;height:9px}
+.hdbear .dot.busy{width:8px;height:8px;background:var(--card);border:2.5px solid var(--poop);border-top-color:transparent}
 .htit{flex:1;min-width:0;display:flex;flex-direction:column;align-items:flex-start;gap:1px}
 header .htit h1{flex:none;max-width:100%;font-size:19px;line-height:1.1;font-weight:900;letter-spacing:-.01em}
 .hage{font-size:13px;font-weight:700;color:var(--muted);white-space:nowrap}
 header .chip{background:color-mix(in srgb,var(--card) 80%,transparent)}
 header #who{padding:3px;min-height:36px}header .chip.gear{width:38px;height:38px;padding:0;justify-content:center}
 @media (max-width:420px){header #whoTxt{display:none}}
+
+/* plávajúce tlačidlo „Pridať“: rozbalí Kŕmenie a Stolica */
+#fab{position:fixed;left:0;right:0;bottom:calc(76px + env(safe-area-inset-bottom));z-index:5;pointer-events:none}
+#fab .wrap{display:flex;justify-content:flex-end}
+.fabin{display:flex;flex-direction:column;align-items:flex-end;gap:10px;pointer-events:none}
+.fabbtn{pointer-events:auto;width:60px;height:60px;border-radius:50%;border:0;font:inherit;font-size:34px;font-weight:700;line-height:1;color:#fff;background:linear-gradient(#4b9bd2,#2f7fb5);box-shadow:0 5px 0 rgba(0,0,0,.14),0 8px 20px rgba(47,127,181,.35);display:grid;place-items:center;transition:transform .2s}
+.fabbtn span{display:block;transition:transform .2s;margin-top:-3px}
+#fab.open .fabbtn span{transform:rotate(45deg)}
+.fabmenu{display:flex;flex-direction:column;align-items:flex-end;gap:10px;pointer-events:none;visibility:hidden}
+#fab.open .fabmenu{visibility:visible}
+.fabi{pointer-events:none;opacity:0;transform:translateY(14px) scale(.9);transition:opacity .18s,transform .18s;display:flex;align-items:center;gap:10px;height:48px;padding:0 20px 0 7px;border:0;border-radius:99px;font:inherit;font-weight:900;font-size:16px;color:#fff;background:linear-gradient(#4b9bd2,#2f7fb5);box-shadow:0 4px 0 rgba(0,0,0,.14),0 6px 16px rgba(0,0,0,.18)}
+.fabi.s{color:#7d4e0a;background:linear-gradient(#ffe2b3,#ffd391)}
+.fabi .e{width:34px;height:34px;border-radius:50%;background:#fff;display:grid;place-items:center}.fabi .e .ic{width:26px;height:26px}
+#fab.open .fabi{pointer-events:auto;opacity:1;transform:none}#fab.open .fabi.k{transition-delay:.04s}
+#fab::before{content:"";position:fixed;inset:0;background:rgba(20,16,30,.32);opacity:0;pointer-events:none;transition:opacity .2s;z-index:-1}
+#fab.open::before{opacity:1;pointer-events:auto}
+@media (prefers-reduced-motion:reduce){.fabi,.fabbtn,.fabbtn span,#fab::before{transition:none}}
 </style>
 </head>
 <body>
 <header><div class="wrap">
-  <button class="hbear" id="sync" aria-label="Obnoviť údaje"><span data-ic="g_ui_medvedikhlava"></span><span class="dot" id="dot"></span><span class="sr" id="syncTxt">načítavam…</span></button>
+  <button class="hdbear" id="sync" aria-label="Obnoviť údaje"><span data-ic="g_ui_medvedikhlava"></span><span class="dot" id="dot"></span><span class="sr" id="syncTxt">načítavam…</span></button>
   <div class="htit"><h1>Julkine štatistiky</h1><span class="hage" id="hage" hidden></span></div>
   <button class="chip" id="who" aria-label="Zmeniť meno"><span id="whoPic"></span> <span id="whoTxt">?</span></button>
   <button class="chip gear" id="gear" aria-label="Nastavenia"><span data-ic="gear"></span></button>
@@ -728,6 +745,14 @@ header #who{padding:3px;min-height:36px}header .chip.gear{width:38px;height:38px
   <button role="tab" id="t-dev" data-tab="dev" aria-selected="false"><span class="e" data-ic="g_ui_rast"></span>Vývoj</button>
   <button role="tab" id="t-health" data-tab="health" aria-selected="false"><span class="e" data-ic="g_ui_srdce"></span>Zdravie</button>
 </div></nav>
+
+<div id="fab" hidden><div class="wrap"><div class="fabin">
+  <div class="fabmenu" id="fabMenu">
+    <button type="button" class="fabi k" data-add="k"><span class="e" data-ic="g_ui_krmenie"></span>Kŕmenie</button>
+    <button type="button" class="fabi s" data-add="s"><span class="e" data-ic="g_ui_stolica"></span>Stolica</button>
+  </div>
+  <button type="button" class="fabbtn" id="fabBtn" data-fab aria-expanded="false" aria-controls="fabMenu" aria-label="Pridať záznam"><span aria-hidden="true">+</span></button>
+</div></div></div>
 
 <!-- pridať / upraviť záznam -->
 <dialog id="dlg" aria-labelledby="dlgTitle"><form class="sheet" id="form" method="dialog" novalidate>

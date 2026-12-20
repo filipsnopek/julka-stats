@@ -7,7 +7,7 @@ import { initSettings, openSettings } from './settings.js';
 import { initFoods, openFood, saveFood } from './foods.js';
 import { initHealth, openHealth, openTooth, saveHealth, saveTooth } from './health.js';
 import { M_CATS, showCat, M_ICONS, M_ICON_NAME, M_SUG, deleteM, mDlg, openM, pickIcon, renderMs, saveM } from './milestones.js';
-import { render, tickAgo } from './render.js';
+import { closeFab, render, tickAgo } from './render.js';
 import { S } from './state.js';
 import type { Tab } from './state.js';
 import { drawCharts, drawStatsCharts, renderStats } from './stats.js';
@@ -21,6 +21,13 @@ import { askName, showWho } from './who.js';
 /* ---------- udalosti ---------- */
 /** Element, na ktorý sa kliklo (null, ak cieľ nie je element). */
 const targetEl = (ev: Event): Element | null => (ev.target instanceof Element ? ev.target : null);
+
+document.addEventListener('click', ev => {
+  const fb = targetEl(ev)?.closest('[data-fab]');
+  if (fb) { const f = $('fab'), open = !f.classList.contains('open'); f.classList.toggle('open', open); fb.setAttribute('aria-expanded', String(open)); return; }
+  closeFab();
+});
+document.addEventListener('keydown', ev => { if (ev.key === 'Escape') closeFab(); });
 
 document.addEventListener('click', ev => {
   const t = targetEl(ev)?.closest<HTMLElement>('[data-tab],[data-add],[data-edit],[data-day],[data-addg],[data-editg],[data-addm],[data-editm],[data-gv],[data-sv],[data-dv],[data-gohv],[data-hs],[data-addf],[data-editf],[data-tooth],[data-addh],[data-edith],[data-keyh],[data-sup],[data-msall],[data-hmore],#toastAct,#more');
