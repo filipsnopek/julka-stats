@@ -1,11 +1,11 @@
 import { countUp, growBars, isFresh } from './anim.js';
-import { renderGrowth } from './growth.js';
+import { ageText, renderGrowth } from './growth.js';
 import { renderDev, renderHealth } from './health.js';
 import { renderMs } from './milestones.js';
 import { S } from './state.js';
 import { fmtGap, renderStats } from './stats.js';
 import { renderHist, renderToday } from './today.js';
-import { $, ago } from './util.js';
+import { $, ago, todayKey } from './util.js';
 
 /** Panel, ktorý sa pre aktuálnu záložku a jej pohľad zobrazuje. */
 export function paneId(): string {
@@ -15,6 +15,7 @@ export function paneId(): string {
 }
 export function render(keepScroll?: boolean): void {
   $('loading').hidden=true;
+  {const b=S.growth.settings?.birth,el=$('hage'),t=b?ageText(b,todayKey()):'';el.hidden=!t;el.textContent=t}
   const pid=paneId();
   for(const t of['today','hist','growth','ms','stats','dev','health'])$('p-'+t).hidden=pid!==t;
   for(const t of['today','hist','dev','health'])$('t-'+t).setAttribute('aria-selected',String(S.tab===t));

@@ -22,6 +22,20 @@ export const dparse=(k: string)=>new Date(+k.slice(0,4),+k.slice(5,7)-1,+k.slice
 export const ageD=(k: string,b: string): number=>Math.round((+dparse(k)-+dparse(b))/864e5);
 export const nf=(n: number|string,d?: number): string=>Number(n).toLocaleString('sk-SK',{minimumFractionDigits:d||0,maximumFractionDigits:d||0});
 export const shortDate=(k: string): string=>(+k.slice(8))+'. '+(+k.slice(5,7))+'.';
+const pl=(n: number,a: string,b: string,c: string): string=>n+' '+(n===1?a:n>=2&&n<=4?b:c);
+/** Vek bábätka slovom: „2 mesiace a 3 týždne“. */
+export function ageText(birth: string, today: string): string {
+  const b=dparse(birth),t=dparse(today);if(+t<+b)return '';
+  let m=(t.getFullYear()-b.getFullYear())*12+t.getMonth()-b.getMonth();
+  let a=new Date(b.getFullYear(),b.getMonth()+m,b.getDate());
+  if(+a>+t){m--;a=new Date(b.getFullYear(),b.getMonth()+m,b.getDate())}
+  const d=Math.round((+t-+a)/864e5),w=Math.floor(d/7),r=d%7,y=Math.floor(m/12),mm=m%12;
+  const j=(x: string[])=>x.join(' a ');
+  if(y>=1)return j([pl(y,'rok','roky','rokov'),...(mm?[pl(mm,'mesiac','mesiace','mesiacov')]:[])]);
+  if(m>=1)return j([pl(m,'mesiac','mesiace','mesiacov'),...(w?[pl(w,'týždeň','týždne','týždňov')]:[])]);
+  if(w>=1)return j([pl(w,'týždeň','týždne','týždňov'),...(r?[pl(r,'deň','dni','dní')]:[])]);
+  return pl(r,'deň','dni','dní');
+}
 export function fmtAge(d: number): string {const w=Math.floor(d/7),r=d%7;return w+' týž.'+(r?' '+r+' d':'')}
 /** Percentil z WHO P15/P50/P85 (normálna aproximácia). */
 export function pctOf(v: number, i: number, age: number): number {
