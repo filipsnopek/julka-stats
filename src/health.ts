@@ -93,9 +93,10 @@ async function clearToothDlg(): Promise<void> {
 /** Odporúčané termíny: [od, do] vo vekových mesiacoch dieťaťa. Zdroj: očkovací kalendár ÚVZ SR 2025 a vyhláška o preventívnych prehliadkach. */
 interface Rec { key: string; name: string; t: HealthType; from: number; to: number; when: string }
 const RECS: Rec[] = [
-  { key: 'hexa1', name: 'Hexavakcína + pneumokok, 1. dávka', t: 'v', from: 2, to: 3, when: '3. mesiac života' },
-  { key: 'hexa2', name: 'Hexavakcína + pneumokok, 2. dávka', t: 'v', from: 4, to: 5, when: '5. mesiac života' },
-  { key: 'hexa3', name: 'Hexavakcína + pneumokok, 3. dávka', t: 'v', from: 10, to: 11, when: '11. mesiac života' },
+  { key: 'hexa1', name: 'Hexavakcína + pneumokok, 1. dávka', t: 'v', from: 2, to: 3, when: '2. mesiac života' },
+  { key: 'hexa2', name: 'Hexavakcína + pneumokok, 2. dávka', t: 'v', from: 3, to: 4, when: '3. mesiac života' },
+  { key: 'hexa3', name: 'Hexavakcína + pneumokok, 3. dávka', t: 'v', from: 4, to: 5, when: '4. mesiac života' },
+  { key: 'hexa4', name: 'Hexavakcína + pneumokok, 4. dávka', t: 'v', from: 12, to: 13, when: '12. mesiac života' },
   { key: 'mmr1', name: 'MMR (osýpky, mumps, ružienka), 1. dávka', t: 'v', from: 14, to: 18, when: '15. – 18. mesiac života' },
   { key: 'mmr2', name: 'MMR, 2. dávka', t: 'v', from: 48, to: 60, when: '5. rok života' },
   { key: 'p9', name: '9. preventívna prehliadka', t: 'p', from: 10, to: 12, when: '11. – 12. mesiac života' },
@@ -154,7 +155,7 @@ export function statsH(): string {
     <div class="card"><ul class="list">${pre}${freeP}</ul></div>
     <button type="button" class="btn primary block" data-addh="p" style="margin-top:10px">＋ Prehliadka</button>
     ${other ? `<h2>Ostatné záznamy</h2><div class="card"><ul class="list">${other}</ul></div>` : ''}
-    <p class="fine">Odporúčania sú orientačné: očkovací kalendár ÚVZ SR (2025) a zákon o preventívnych prehliadkach. V 1. roku má dieťa nárok na 9 prehliadok (aspoň 3 v prvých troch mesiacoch). Presné termíny určí pediater, môžu sa líšiť a menia sa.</p>`;
+    <p class="fine">Odporúčania sú orientačné: hexavakcína je nastavená na 4 dávky (2., 3., 4. a 12. mesiac) podľa pediatra, ostatné podľa očkovacieho kalendára ÚVZ SR (2025) a zákona o preventívnych prehliadkach. V 1. roku má dieťa nárok na 9 prehliadok (aspoň 3 v prvých troch mesiacoch). Presné termíny určí pediater, môžu sa líšiť a menia sa.</p>`;
 }
 
 export function openHealth(init: Partial<HealthInput>): void {
