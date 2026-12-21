@@ -95,7 +95,7 @@ interface Rec { key: string; name: string; t: HealthType; from: number; to: numb
 const RECS: Rec[] = [
   { key: 'hexa1', name: 'Hexavakcína + pneumokok, 1. dávka', t: 'v', from: 2, to: 3, when: '2. mesiac života' },
   { key: 'hexa2', name: 'Hexavakcína + pneumokok, 2. dávka', t: 'v', from: 3, to: 4, when: '3. mesiac života' },
-  { key: 'hexa3', name: 'Hexavakcína + pneumokok, 3. dávka', t: 'v', from: 4, to: 5, when: '4. mesiac života' },
+  { key: 'hexa3', name: 'Hexavakcína + pneumokok, 3. dávka', t: 'v', from: 5, to: 6, when: '5. mesiac života' },
   { key: 'hexa4', name: 'Hexavakcína + pneumokok, 4. dávka', t: 'v', from: 12, to: 13, when: '12. mesiac života' },
   { key: 'mmr1', name: 'MMR (osýpky, mumps, ružienka), 1. dávka', t: 'v', from: 14, to: 18, when: '15. – 18. mesiac života' },
   { key: 'mmr2', name: 'MMR, 2. dávka', t: 'v', from: 48, to: 60, when: '5. rok života' },
@@ -122,7 +122,7 @@ function recState(r: Rec, rec?: Health): HSt {
   const tk = todayKey(), from = addMonths(b, r.from), to = addMonths(b, r.to);
   if (tk > to) return 'late';
   if (tk >= from) return 'now';
-  return dDiff(from, tk) <= 30 ? 'soon' : 'later';
+  return dDiff(from, tk) <= 7 ? 'soon' : 'later';
 }
 function recRow(r: Rec): string {
   const rec = S.health.find(h => h.key === r.key);
@@ -155,7 +155,7 @@ export function statsH(): string {
     <div class="card"><ul class="list">${pre}${freeP}</ul></div>
     <button type="button" class="btn primary block" data-addh="p" style="margin-top:10px">＋ Prehliadka</button>
     ${other ? `<h2>Ostatné záznamy</h2><div class="card"><ul class="list">${other}</ul></div>` : ''}
-    <p class="fine">Odporúčania sú orientačné: hexavakcína je nastavená na 4 dávky (2., 3., 4. a 12. mesiac) podľa pediatra, ostatné podľa očkovacieho kalendára ÚVZ SR (2025) a zákona o preventívnych prehliadkach. V 1. roku má dieťa nárok na 9 prehliadok (aspoň 3 v prvých troch mesiacoch). Presné termíny určí pediater, môžu sa líšiť a menia sa.</p>`;
+    <p class="fine">Odporúčania sú orientačné: hexavakcína je nastavená na 4 dávky (2., 3., 5. a 12. mesiac) podľa pediatra, ostatné podľa očkovacieho kalendára ÚVZ SR (2025) a zákona o preventívnych prehliadkach. V 1. roku má dieťa nárok na 9 prehliadok (aspoň 3 v prvých troch mesiacoch). Presné termíny určí pediater, môžu sa líšiť a menia sa.</p>`;
 }
 
 export function openHealth(init: Partial<HealthInput>): void {
@@ -215,7 +215,7 @@ export function initHealth(): void {
 export const showSolids = (): boolean => stage() === 'solids' || S.foods.length > 0;
 export const showTeeth = (): boolean => showSolids() || S.teeth.length > 0;
 
-/** Pripomienka na Dnes: najbližšie očkovania a prehliadky (teraz, do 30 dní alebo po termíne). */
+/** Pripomienka na Dnes: najbližšie očkovania a prehliadky (teraz, do 7 dní vopred alebo po termíne). */
 export function healthReminder(): string {
   const due = RECS.filter(r => !S.health.some(h => h.key === r.key)).map(r => ({ r, s: recState(r) })).filter(x => x.s === 'now' || x.s === 'soon' || x.s === 'late');
   if (!due.length) return '';
