@@ -340,6 +340,29 @@ function removeSup(key) {
   });
 }
 
+/** keys = kľúče zobrazených doplnkov v novom poradí; skryté ostávajú na svojich riadkoch. */
+function orderSups(keys) {
+  return withLock_(function () {
+    if (!Array.isArray(keys) || keys.length > 40) throw new Error('Neplatné poradie.');
+    SUP_CACHE_ = null;
+    const sh = supSheet_(ss_());
+    const n = sh.getLastRow() - 1;
+    if (n < 1) return state_();
+    const rows = sh.getRange(2, 1, n, 4).getValues();
+    const slots = [], byKey = {};
+    rows.forEach(function (r, i) {
+      const k = String(r[0] || '').trim();
+      if (String(r[3]).trim().toLowerCase() !== 'nie') { slots.push(i); byKey[k] = r; }
+    });
+    const want = keys.map(String).filter(function (k, i, a) { return byKey[k] && a.indexOf(k) === i; });
+    if (want.length !== slots.length) throw new Error('Poradie nesedí so zoznamom doplnkov. Obnov stránku.');
+    want.forEach(function (k, i) { rows[slots[i]] = byKey[k]; });
+    sh.getRange(2, 1, n, 4).setNumberFormat('@').setValues(rows);
+    SUP_CACHE_ = null;
+    return state_();
+  });
+}
+
 function supRow_(key) {
   const sh = supSheet_(ss_());
   const vals = sh.getRange(1, 1, Math.max(1, sh.getLastRow()), 1).getValues();

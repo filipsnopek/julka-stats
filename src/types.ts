@@ -101,7 +101,7 @@ export type ApiFn =
   | 'addMilestone' | 'updateMilestone' | 'deleteMilestone'
   | 'addFood' | 'updateFood' | 'deleteFood'
   | 'setTooth' | 'clearTooth' | 'addHealth' | 'updateHealth' | 'deleteHealth'
-  | 'addSup' | 'removeSup' | 'updateSettings' | 'backupStatus' | 'backupRun';
+  | 'addSup' | 'removeSup' | 'orderSups' | 'updateSettings' | 'backupStatus' | 'backupRun';
 
 export interface ApiOk<T> { ok: true; data: T }
 export interface ApiErr { ok: false; code?: string; error?: string }

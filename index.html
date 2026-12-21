@@ -351,10 +351,13 @@ select{-webkit-appearance:none;appearance:none;padding-right:42px;font-weight:65
 .sup .se{font-size:21px}
 .sup[aria-pressed=true]{background:var(--feed-soft);border-color:var(--feed);color:var(--feed-ink);box-shadow:inset 0 0 0 1px var(--feed)}
 .sup[aria-pressed=true]::after{content:"✓";font-size:11px;font-weight:800}
+.supwrap{margin-top:8px}.supwrap .supbar{margin-top:2px}
+.supadd{display:block;margin:0 0 0 auto;padding:6px 4px;border:0;background:transparent;color:var(--muted);font:inherit;font-size:13px;font-weight:700;cursor:pointer}
 .supbar{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:10px}
 button.sc.add-unused{grid-column:1/-1;min-height:0;padding:8px;text-align:center;font-weight:700;font-size:13px;border-style:dashed;color:var(--muted);background:transparent}
 .pill.fr{font-size:12px}.pill.fr.ok{background:var(--feed-soft);color:var(--feed-ink)}.pill.fr.warn{background:#ffe3df;color:#b3261e}.pill.fr:not(.ok):not(.warn){background:var(--bg);color:var(--muted)}
 .chips#fSug{display:flex;flex-wrap:wrap;gap:6px}.chips#fSug button{padding:6px 11px;font-size:13px;width:auto;min-height:0;flex:none}
+.chips#fSug .tried{font-style:normal;color:var(--ok,#2f8f4e);font-weight:800;margin-left:2px}
 .chips#fSug button .ic{width:20px;height:20px;vertical-align:-5px;margin-right:4px}
 .chips.fr{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:0}
 .chips.fr button[aria-checked=true]{background:var(--feed);border-color:var(--feed);color:#fff}
@@ -378,6 +381,8 @@ details.setsec:first-of-type{border-top:0}
 .suplist{display:flex;flex-direction:column;gap:6px;margin:0 0 14px}
 .suprow{display:flex;align-items:center;gap:10px;border:2px solid var(--line);border-radius:14px;padding:6px 8px 6px 10px;font-weight:700}
 .suprow .ic{width:24px;height:24px;flex:none}.suprow span.nm{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis}
+.suprow .grab{flex:none;width:30px;height:34px;padding:0;font-size:20px;line-height:1;letter-spacing:-2px;color:var(--muted);touch-action:none;cursor:grab;user-select:none;-webkit-user-select:none}.suprow .grab:active{cursor:grabbing}
+.suprow.drag{position:relative;z-index:3;background:var(--card);box-shadow:0 8px 22px rgba(0,0,0,.22);border-color:var(--feed)}.suprow{touch-action:pan-y}
 .suprow button{border:0;background:transparent;color:var(--muted);font:inherit;font-weight:700;padding:6px 8px;cursor:pointer}
 .supicons{grid-template-columns:repeat(auto-fill,44px)}.supicons button{width:44px;height:44px}
 .sc{border:1px dashed var(--line);border-radius:14px;padding:7px 8px;color:var(--muted);line-height:1.2;min-width:0}
@@ -896,7 +901,7 @@ header #who{padding:3px;min-height:36px}header .chip.gear{width:38px;height:38px
     </form>
   </details>
 
-  <details class="setsec"><summary>Doplnky a lieky</summary>
+  <details class="setsec" id="setSupSec"><summary>Doplnky a lieky</summary>
     <div id="supList" class="suplist"></div>
     <form id="supMgrForm">
       <div class="f"><label for="supNew">Nový doplnok alebo liek</label><input id="supNew" type="text" maxlength="30" autocomplete="off" placeholder="napr. Železo"></div>

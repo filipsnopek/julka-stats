@@ -39,10 +39,10 @@ export function supIcons(e: Entry): string {
   return l.length?` <span class="supic" title="${esc(l.map(x=>x.n).join(', '))}" aria-label="${esc(l.map(x=>x.n).join(', '))}">${l.map(x=>x.e).join('')}</span>`:'';
 }
 export function supBar(items: Entry[]): string {
-  return`<div class="supbar">${SUPS.map(x=>{
+  return`<div class="supwrap"><button type="button" class="supadd" data-setsup>＋ Pridať doplnok</button><div class="supbar">${SUPS.map(x=>{
     const g=items.filter(e=>(e.sup||[]).includes(x.k));
     const st=g.length?`✓ ${g[g.length-1].t.slice(11)}${g.length>1?' · '+g.length+'×':''}`:'ešte nie';
-    return`<button type="button" class="sc${g.length?' on':''}" data-sup="${x.k}" aria-label="Zapísať ${esc(x.n)} teraz${g.length?' (dnes '+g.length+'×)':''}"><span class="sp" aria-hidden="true">＋</span><b><span class="se">${x.e}</span>${esc(x.n)}</b><small>${st}</small></button>`}).join('')}</div>`;
+    return`<button type="button" class="sc${g.length?' on':''}" data-sup="${x.k}" aria-label="Zapísať ${esc(x.n)} teraz${g.length?' (dnes '+g.length+'×)':''}"><span class="sp" aria-hidden="true">＋</span><b><span class="se">${x.e}</span>${esc(x.n)}</b><small>${st}</small></button>`}).join('')}</div></div>`;
 }
 const PEN='<svg class="pen" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20l1-4L16.500 4.500a2 2 0 0 1 3 3L8 19z" fill="none" stroke="currentColor" stroke-width="2.200" stroke-linejoin="round"/></svg>';
 /** Malá značka „upravil …“ (kto a kedy). */

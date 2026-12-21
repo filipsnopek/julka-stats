@@ -12,6 +12,12 @@ const REACT: Record<FoodReact, { n: string; cls: string }> = {
   ok: { n: 'V poriadku', cls: 'ok' }, no: { n: 'Nechutilo', cls: '' },
   tummy: { n: 'Bruško', cls: 'warn' }, rash: { n: 'Vyrážka', cls: 'warn' },
 };
+/** Katalóg bežných príkrmov pre našepkávanie pri písaní. */
+const CAT = ['Mrkva', 'Tekvica', 'Tekvica hokkaido', 'Zemiak', 'Batát', 'Cuketa', 'Brokolica', 'Karfiol', 'Hrášok', 'Fazuľka zelená', 'Cvikla', 'Paštrnák', 'Petržlen', 'Zeler', 'Špenát', 'Kaleráb', 'Kukurica', 'Paradajka', 'Uhorka', 'Paprika', 'Šošovica', 'Cícer', 'Fazuľa',
+  'Jablko', 'Hruška', 'Banán', 'Broskyňa', 'Marhuľa', 'Slivka', 'Melón', 'Čučoriedky', 'Maliny', 'Jahody', 'Hrozno', 'Kivi', 'Mango', 'Avokádo', 'Pomaranč', 'Mandarínka', 'Ananás', 'Čerešne', 'Višne',
+  'Ryža', 'Ovsené vločky', 'Krupica', 'Pohánka', 'Kuskus', 'Jačmenná kaša', 'Kukuričná kaša', 'Cestoviny', 'Chlieb', 'Pečivo', 'Pšeničná kaša', 'Špaldová kaša', 'Proso',
+  'Kuracie mäso', 'Morčacie mäso', 'Králičie mäso', 'Hovädzie mäso', 'Bravčové mäso', 'Teľacie mäso', 'Pečeň', 'Losos', 'Treska', 'Pstruh', 'Vajce', 'Žĺtok',
+  'Jogurt', 'Tvaroh', 'Syr', 'Maslo', 'Kefír', 'Olivový olej', 'Arašidové maslo', 'Tahini', 'Mandle', 'Orechy'];
 const SUG = ['Mrkva', 'Tekvica', 'Zemiak', 'Jablko', 'Hruška', 'Banán', 'Brokolica', 'Cuketa', 'Batát', 'Ryža', 'Kuracie mäso', 'Karfiol', 'Hrášok', 'Broskyňa', 'Ovsené vločky', 'Jogurt'];
 const norm = (v: string): string => v.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/\s+/g, ' ').trim();
 /** Ikona potraviny podľa názvu (bez diakritiky a veľkosti písmen). Čo nemá obrázok, dostane lyžičku. */
@@ -116,8 +122,18 @@ function paintReact(): void {
   $('fR').innerHTML = (Object.keys(REACT) as FoodReact[]).map(k => `<button type="button" role="radio" aria-checked="${S.fr === k}" data-r="${k}">${REACT[k].n}</button>`).join('');
 }
 function paintSug(): void {
-  const have = new Set(S.foods.map(f => norm(f.name)));
-  $('fSug').innerHTML = SUG.filter(n => !have.has(norm(n))).slice(0, 10).map(n => `<button type="button" data-n="${esc(n)}">${ic(foodIc(n))}${esc(n)}</button>`).join('');
+  const have = new Set(S.foods.map(f => norm(f.name))), q = norm($<HTMLInputElement>('fN').value);
+  let list: string[];
+  if (!q) list = SUG.filter(n => !have.has(norm(n))).slice(0, 10);
+  else {
+    // našepkávanie: najprv už zapísané potraviny, potom katalóg; začiatok slova pred inou zhodou
+    const seen = new Set<string>(), all: string[] = [];
+    [...S.foods.map(f => f.name), ...CAT].forEach(n => { const k = norm(n); if (!seen.has(k)) { seen.add(k); all.push(n); } });
+    const hit = all.filter(n => norm(n).includes(q) && norm(n) !== q);
+    list = [...hit.filter(n => norm(n).startsWith(q)), ...hit.filter(n => !norm(n).startsWith(q))].slice(0, 8);
+  }
+  $('fSug').innerHTML = list.map(n => `<button type="button" data-n="${esc(n)}">${ic(foodIc(n))}${esc(n)}${have.has(norm(n)) ? ' <i class="tried">✓</i>' : ''}</button>`).join('');
+  $('fSug').hidden = !list.length;
 }
 
 export function openFood(init: Partial<FoodInput>): void {
@@ -130,7 +146,7 @@ export function openFood(init: Partial<FoodInput>): void {
   $<HTMLInputElement>('fNote').value = init.note || '';
   $('fErr').textContent = '';
   syncDates(); paintReact(); paintSug(); paintHint();
-  $('fSug').hidden = !!init.id;
+  if (init.id) $('fSug').hidden = true;
   $('fDel').hidden = !init.id; $('fDel').textContent = 'Zmazať záznam'; $('fDel').dataset.sure = '';
   fDlg().showModal();
   if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
@@ -173,9 +189,9 @@ export function initFoods(): void {
     const b = (ev.target as HTMLElement).closest<HTMLButtonElement>('button[data-r]');
     if (b) { S.fr = b.dataset.r as FoodReact; paintReact(); }
   });
-  $('fN').addEventListener('input', paintHint);
+  $('fN').addEventListener('input', () => { paintSug(); paintHint(); });
   $('fSug').addEventListener('click', ev => {
     const b = (ev.target as HTMLElement).closest<HTMLButtonElement>('button[data-n]');
-    if (b) { $<HTMLInputElement>('fN').value = b.dataset.n!; paintHint(); }
+    if (b) { $<HTMLInputElement>('fN').value = b.dataset.n!; paintSug(); paintHint(); }
   });
 }

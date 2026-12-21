@@ -30,11 +30,12 @@ document.addEventListener('click', ev => {
 document.addEventListener('keydown', ev => { if (ev.key === 'Escape') closeFab(); });
 
 document.addEventListener('click', ev => {
-  const t = targetEl(ev)?.closest<HTMLElement>('[data-tab],[data-add],[data-edit],[data-day],[data-addg],[data-editg],[data-addm],[data-editm],[data-gv],[data-sv],[data-dv],[data-gohv],[data-hs],[data-addf],[data-editf],[data-tooth],[data-addh],[data-edith],[data-keyh],[data-sup],[data-msall],[data-hmore],#toastAct,#more');
+  const t = targetEl(ev)?.closest<HTMLElement>('[data-tab],[data-add],[data-edit],[data-day],[data-addg],[data-editg],[data-addm],[data-editm],[data-gv],[data-sv],[data-dv],[data-gohv],[data-hs],[data-addf],[data-editf],[data-tooth],[data-addh],[data-edith],[data-keyh],[data-sup],[data-setsup],[data-msall],[data-hmore],#toastAct,#more');
   if (!t) return;
   if (t.id === 'toastAct') { runToastAction(); return; }
   if (t.dataset.hmore !== undefined) { ev.preventDefault(); const m = t.closest('.hero')?.querySelector<HTMLElement>('.h2more'); if (m) { const closed = m.classList.toggle('closed'); m.toggleAttribute('inert', closed); t.setAttribute('aria-expanded', String(!closed)); store('heroMore', closed ? '0' : '1'); } return; }
   if (t.dataset.msall) { S.msAll = !S.msAll; renderMs(); }
+  else if (t.dataset.setsup !== undefined) { openSettings(); document.querySelectorAll('#setSheet details.setsec').forEach(d => { (d as HTMLDetailsElement).open = d.id === 'setSupSec'; }); $('setSupSec').scrollIntoView({ block: 'nearest' }); }
   else if (t.dataset.sup) { askSup(t.dataset.sup as SupKey); }
   else if (t.dataset.tab) { markFresh(); S.tab = t.dataset.tab as Tab; render(); window.scrollTo(0, 0); }
   else if (t.dataset.add) { openAdd(t.dataset.add as EntryType); }

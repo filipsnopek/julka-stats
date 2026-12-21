@@ -66,6 +66,7 @@
   addHealth:h=>{if(!health.some(x=>x.id===h.id))health.push(Object.assign({},h,{id:h.id||id()}));return st()},
   updateHealth:h=>{health=health.map(x=>x.id===h.id?Object.assign({},x,h):x);return st()},
   deleteHealth:i=>{health=health.filter(x=>x.id!==i);return st()},
+  orderSups:ks=>{const act=sups.filter(x=>x.a),m={};act.forEach(x=>m[x.k]=x);let i=0;sups=sups.map(x=>x.a?m[ks[i++]]:x);return st()},
   removeSup:k=>{sups.forEach(x=>{if(x.k===k)x.a=false});return st()}
  };
  const realFetch=window.fetch.bind(window);

@@ -48,7 +48,7 @@ function apiFuncs_() {
     addEntry: addEntry, updateEntry: updateEntry, deleteEntry: deleteEntry,
     addGrowth: addGrowth, updateGrowth: updateGrowth, deleteGrowth: deleteGrowth,
     addMilestone: addMilestone, updateMilestone: updateMilestone, deleteMilestone: deleteMilestone,
-    addSup: addSup, removeSup: removeSup,
+    addSup: addSup, removeSup: removeSup, orderSups: orderSups,
     addFood: addFood, updateFood: updateFood, deleteFood: deleteFood,
     setTooth: setTooth, clearTooth: clearTooth,
     addHealth: addHealth, updateHealth: updateHealth, deleteHealth: deleteHealth,
