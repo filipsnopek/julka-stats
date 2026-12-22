@@ -31,9 +31,19 @@ document.addEventListener('click', ev => {
 document.addEventListener('keydown', ev => { if (ev.key === 'Escape') closeFab(); });
 
 document.addEventListener('click', ev => {
-  const t = targetEl(ev)?.closest<HTMLElement>('[data-tab],[data-add],[data-edit],[data-day],[data-addg],[data-editg],[data-addm],[data-editm],[data-gv],[data-sv],[data-ct],[data-per],[data-st],[data-dv],[data-gohv],[data-hs],[data-addf],[data-editf],[data-copyf],[data-tooth],[data-addh],[data-edith],[data-keyh],[data-sup],[data-setsup],[data-msall],[data-hmore],[data-stset],[data-stok],#toastAct,#more');
+  const t = targetEl(ev)?.closest<HTMLElement>('[data-tab],[data-add],[data-edit],[data-day],[data-addg],[data-editg],[data-addm],[data-editm],[data-gv],[data-sv],[data-ct],[data-per],[data-st],[data-dv],[data-gohv],[data-hs],[data-addf],[data-editf],[data-copyf],[data-tooth],[data-addh],[data-edith],[data-keyh],[data-sup],[data-setsup],[data-msall],[data-hmore],[data-stset],[data-stok],[data-rt],#toastAct,#more');
   if (!t) return;
   if (t.id === 'toastAct') { runToastAction(); return; }
+  if (t.dataset.rt !== undefined) {
+    let txt = t.dataset.rt || '';
+    const svg = t.closest<SVGSVGElement>('svg.ringsvg'), m = svg?.getScreenCTM();
+    if (svg && m) { // najbližšia bodka k ťuknutiu (väčšia dotyková plocha)
+      const pt = svg.createSVGPoint(); pt.x = ev.clientX; pt.y = ev.clientY; const q = pt.matrixTransform(m.inverse());
+      let best = t.tagName === 'path' ? 9 : 22;
+      svg.querySelectorAll<SVGCircleElement>('circle[data-d]').forEach(c => { const d = Math.hypot(+c.getAttribute('cx')! - q.x, +c.getAttribute('cy')! - q.y); if (d < best) { best = d; txt = c.dataset.rt || ''; } });
+    }
+    const p = $('rtip'); if (p) p.textContent = txt; store('rtSeen', '1'); return;
+  }
   if (t.dataset.stok !== undefined) { dismissStageNotice(); render(); return; }
   if (t.dataset.stset !== undefined) { dismissStageNotice(); render(); openSettings(); return; }
   if (t.dataset.hmore !== undefined) { ev.preventDefault(); const m = t.closest('.hero')?.querySelector<HTMLElement>('.h2more'); if (m) { const closed = m.classList.toggle('closed'); m.toggleAttribute('inert', closed); t.setAttribute('aria-expanded', String(!closed)); store('heroMore', closed ? '0' : '1'); } return; }
