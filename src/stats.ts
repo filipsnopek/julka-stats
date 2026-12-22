@@ -5,7 +5,7 @@ import { stage } from './stage.js';
 import { foodIc } from './foods.js';
 import { ic } from './icons.js';
 import type { DayGroup, Entry } from './types.js';
-import { all, groupByDay, lastOf, monthStats } from './today.js';
+import { all, groupByDay, lastOf } from './today.js';
 import { $, MONTHS, dayKey, esc, pad, parseT, sum, todayKey } from './util.js';
 
 /* grafy */
@@ -65,12 +65,21 @@ export function daysCount(ym: string): number { // koľko dní mesiaca už „be
   const last=tk.startsWith(ym)?+tk.slice(8):dim;
   return Math.max(1,last-first+1)}
 export function fmtGap(min: number): string {const h=Math.floor(min/60);return h>=48?Math.floor(h/24)+' d '+(h%24)+' h':h>=1?h+' h '+(min%60?min%60+' min':''):min+' min'}
-/** Pauzy medzi kŕmeniami (mlieko) v mesiaci – počíta sa pauza, ktorej koniec (ďalšie kŕmenie) padol do mesiaca. */
-export function feedGaps(list: Entry[], ym: string): {longest: {m: number; from: string; to: string} | null; avg: number | null} {
-  const ff=list.filter(e=>e.type==='k').sort((a,b)=>a.t<b.t?-1:a.t>b.t?1:0);
+/** Pauzy medzi kŕmeniami (mlieko) v období – počíta sa pauza, ktorej koniec (ďalšie kŕmenie) padol do obdobia. */
+/** Obdobie štatistík mlieka: posledných 7 dní (vrátane dneška) alebo vybraný mesiac. */
+export function weekStartKey(): string {const d=new Date();d.setDate(d.getDate()-6);return dayKey(d)}
+export function inPeriod(t: string): boolean {return S.per==='m'?t.startsWith(S.month):t.slice(0,10)>=weekStartKey()&&t.slice(0,10)<=todayKey()}
+function periodStats(list: Entry[]) {
+  const L=list.filter(e=>inPeriod(e.t)),feeds=L.filter(e=>e.type==='k'),total=sum(feeds,e=>e.ml||0);
+  const g=groupByDay(feeds);let days=[...g.keys()].filter(k=>k!==todayKey());if(!days.length)days=[...g.keys()];
+  const ml=days.length?sum(days,k=>g.get(k)!.ml):0,cnt=days.length?sum(days,k=>g.get(k)!.feeds.length):0;
+  return{total,avgDay:days.length?Math.round(ml/days.length):0,perDay:days.length?cnt/days.length:0,feeds:feeds.length,avgDose:feeds.length?Math.round(total/feeds.length):0,poops:L.filter(e=>e.type==='s').length};
+}
+export function feedGaps(list: Entry[], inP: (t: string) => boolean, type: 'k' | 's' = 'k'): {longest: {m: number; from: string; to: string} | null; avg: number | null} {
+  const ff=list.filter(e=>e.type===type).sort((a,b)=>a.t<b.t?-1:a.t>b.t?1:0);
   let longest: {m: number; from: string; to: string} | null=null,sum=0,n=0;
   for(let i=1;i<ff.length;i++){
-    if(!ff[i].t.startsWith(ym))continue;
+    if(!inP(ff[i].t))continue;
     const m=Math.round((+parseT(ff[i].t)-+parseT(ff[i-1].t))/60000);
     if(m<=0)continue;
     sum+=m;n++;if(!longest||m>longest.m)longest={m,from:ff[i-1].t,to:ff[i].t};
@@ -90,36 +99,38 @@ export function stoolStats(list: Entry[]) {
   return{a,p,hasPrev:p>0,month:mm.length,perDay:mm.length/daysCount(S.month),best:best?{d:best,n:per[best]}:null,gap,avgGap:ng?Math.round(sumGap/ng):null}
 }
 export function statsS(list: Entry[], months: string[]): string {
-  const q=stoolStats(list),w=q.a;
+  const wk=S.per!=='m',q=stoolStats(list),lbl=wk?'7 dní':'mesiac';
   const df=q.hasPrev?Math.round((q.a-q.p)/7*10)/10:null;
-  return`<h2 style="margin-top:12px">Posledných 7 dní</h2>
-    <div class="grid5"><div class="card stat"><small>Stolíc za deň</small><b>${nf(w/7,1)}</b><span>${df==null?'bez porovnania s predošlým týždňom':df===0?'rovnako ako predošlých 7 dní':'<span class="'+(df>=0?'up':'down')+'" style="font-weight:800">'+(df>=0?'+':'−')+nf(Math.abs(df),1)+'</span> oproti predošlým 7 dňom'}</span></div>
-    <div class="card stat"><small>Spolu za týždeň</small><b>${w}</b><span>stolíc za 7 dní</span></div>
-    <div class="card stat"><small>Posledná stolica</small>${(()=>{const l=lastOf(list,'s');return l?`<b>${fmtGap(Math.max(0,Math.round((Date.now()-+parseT(l.t))/60000)))}</b><span>naposledy o ${l.t.slice(11)}</span>`:'<b>–</b><span>&nbsp;</span>'})()}</div></div>
-    <h2>Súhrn mesiaca</h2>${monthSelHtml(months)}
-    <div class="grid5">
-      <div class="card stat"><small>Počet stolíc</small><b>${q.month}</b><span>spolu za mesiac</span></div>
-      <div class="card stat"><small>Denný priemer</small><b>${nf(q.perDay,1)}</b><span>stolíc za deň</span></div>
-      <div class="card stat"><small>Najviac za deň</small><b>${q.best?q.best.n+'×':'–'}</b><span>${q.best?shortDate(q.best.d):'&nbsp;'}</span></div>
-      <div class="card stat"><small>Priemerná pauza</small><b>${q.avgGap!=null?fmtGap(q.avgGap):'–'}</b><span>medzi stolicami</span></div>
-      <div class="card stat" style="grid-column:1/-1"><small>Najdlhšia pauza</small><b>${q.gap?fmtGap(q.gap.m):'–'}</b><span>${q.gap?'do '+shortDate(q.gap.t.slice(0,10))+' o '+q.gap.t.slice(11):'&nbsp;'}</span></div>
-    </div>
-    <h2>Grafy</h2>
-    <div class="charts">
-      <div class="card"><h3>Stolice za deň</h3><div id="sc1"></div></div>
-      <div class="card"><h3>Kedy počas dňa</h3><p class="sub">Počet stolíc v tomto mesiaci podľa času.</p><div id="sc2"></div></div>
-    </div>`;
+  const ss=list.filter(e=>e.type==='s'&&inPeriod(e.t)),g=feedGaps(list,inPeriod,'s');
+  const days=wk?7:Math.max(1,daysCount(S.month)),perDay=ss.length/days;
+  const perD=new Map<string,number>();ss.forEach(e=>perD.set(e.t.slice(0,10),(perD.get(e.t.slice(0,10))||0)+1));
+  let best: {k: string; n: number}|null=null;perD.forEach((n,k)=>{if(!best||n>best.n)best={k,n}});
+  const last=lastOf(list,'s');
+  const perSw=`<div class="ctabs" role="group" aria-label="Obdobie">${([['w','Posledných 7 dní'],['m','Mesiac']] as [string,string][]).map(([k,l])=>`<button type="button" data-per="${k}" aria-pressed="${S.per===k}">${l}</button>`).join('')}</div>`;
+  const tabs=([['d','Za deň'],['t','Kedy počas dňa']] as [string,string][]).map(([k,l])=>`<button type="button" data-st="${k}" aria-pressed="${S.stab===k}">${l}</button>`).join('');
+  const when=g.longest?(g.longest.from.slice(0,10)===g.longest.to.slice(0,10)?shortDate(g.longest.to.slice(0,10))+' '+g.longest.from.slice(11)+' → '+g.longest.to.slice(11):shortDate(g.longest.from.slice(0,10))+' '+g.longest.from.slice(11)+' → '+shortDate(g.longest.to.slice(0,10))+' '+g.longest.to.slice(11)):'';
+  const nm=S.growth.settings?.name||'Dieťatko',had=/a$/.test(nm)?'mala':'mal',tot=wk?q.a:ss.length,pd=wk?q.a/7:perDay;
+  const cmp=wk&&df!=null&&df!==0?` To je o <b class="cs">${nf(Math.abs(df),1)}</b> ${df>0?'viac':'menej'} stolíc denne ako minulý týždeň.`:'';
+  const info=tot?`<div class="card info"><div class="ihead">${ic('g_ui_ig_kalendar')}<span>${wk?'Posledných 7 dní':'Mesiac'}</span></div><p class="isent">${esc(nm)} ${had} <b class="cs">${tot} ${tot===1?'stolicu':tot<5?'stolice':'stolíc'}</b>, v priemere <b class="cs">${nf(pd,1)}</b> denne.${last?` Posledná bola pred <b class="cs">${fmtGap(Math.max(0,Math.round((Date.now()-+parseT(last.t))/60000)))}</b>.`:''}${cmp}</p>${ringSvg(list,'s',g.longest)}</div>`:'<div class="card empty">V tomto období nie sú zapísané stolice.</div>';
+  return`<div style="margin-top:12px">${perSw}</div>${wk?'':monthSelHtml(months)}
+    ${info}
+    <div class="card" style="margin-top:10px"><div class="ctabs" role="group" aria-label="Graf">${tabs}</div>
+      <div${S.stab==='d'?'':' hidden'}><div id="sc1"></div></div>
+      <div${S.stab==='t'?'':' hidden'}><p class="ctp">Počet stolíc podľa času počas dňa.</p><div id="sc2"></div></div></div>
+    <div class="card slist" style="margin-top:10px">${row('Priemerná pauza',g.avg!=null?fmtGap(g.avg):'–','g_ui_ig_hodiny')}${row('Najdlhšia pauza',g.longest?fmtGap(g.longest.m):'–','g_ui_ig_mesiac')}${when?`<p class="sub srec">${when}</p>`:''}${row('Najviac za deň',best?(best as {k: string; n: number}).n+'×':'–','g_ui_ig_medaila')}${best?`<p class="sub srec">${shortDate((best as {k: string; n: number}).k)}</p>`:''}</div>`;
 }
 export function drawStoolCharts(): void {
   const c1=$('sc1');if(!c1)return;
-  const g=groupByDay(all()),W=Math.max(280,c1.clientWidth||320);
-  const [y,m]=S.month.split('-').map(Number),dim=new Date(y,m,0).getDate(),tk=todayKey();
-  const keys=[...g.keys()].filter(k=>k.startsWith(S.month)&&g.get(k)!.poops.length).sort();
-  if(!keys.length){c1.innerHTML=$('sc2').innerHTML='<div class="empty">V tomto mesiaci nie sú zapísané stolice.</div>';return}
-  const first=+keys[0].slice(8),last=tk.startsWith(S.month)?Math.max(+tk.slice(8),+keys[keys.length-1].slice(8)):dim;
-  const ds: string[]=[];for(let d=first;d<=last;d++)ds.push(S.month+'-'+pad(d));
+  const g=groupByDay(all()),W=Math.max(280,c1.clientWidth||320),tk=todayKey();
+  const keys=[...g.keys()].filter(k=>inPeriod(k)&&g.get(k)!.poops.length).sort();
+  if(!keys.length){c1.innerHTML=$('sc2').innerHTML='<div class="empty">V tomto období nie sú zapísané stolice.</div>';return}
+  const ds: string[]=[];
+  if(S.per!=='m'){for(let d=new Date(+weekStartKey().slice(0,4),+weekStartKey().slice(5,7)-1,+weekStartKey().slice(8));dayKey(d)<=tk;d.setDate(d.getDate()+1))ds.push(dayKey(d))}
+  else{const [y,m]=S.month.split('-').map(Number),dim=new Date(y,m,0).getDate();
+    const first=+keys[0].slice(8),last=tk.startsWith(S.month)?Math.max(+tk.slice(8),+keys[keys.length-1].slice(8)):dim;
+    for(let d=first;d<=last;d++)ds.push(S.month+'-'+pad(d))}
   c1.innerHTML=barChart({W,labels:ds.map(k=>(+k.slice(8))+'.'+(+k.slice(5,7))+'.'),series:[{values:ds.map(k=>g.get(k)?g.get(k)!.poops.length:0),cls:'cpoop',name:'stolice'}],vals:ds.length<=12,partial:ds.indexOf(tk),aria:'Počet stolíc za deň'});
-  const bins=Array(8).fill(0);all().filter(e=>e.type==='s'&&e.t.startsWith(S.month)).forEach(e=>{bins[Math.floor(+e.t.slice(11,13)/3)]++});
+  const bins=Array(8).fill(0);all().filter(e=>e.type==='s'&&inPeriod(e.t)).forEach(e=>{bins[Math.floor(+e.t.slice(11,13)/3)]++});
   $('sc2').innerHTML=barChart({W,labels:bins.map((_,i)=>i*3+'–'+(i*3+3)),series:[{values:bins,cls:'cpoop',name:'stolice'}],vals:true,labelW:40,aria:'Stolice podľa času počas dňa'});
 }
 export function statsD(list: Entry[], months: string[]): string {
@@ -172,6 +183,58 @@ export function drawFoodCharts(): void {
 export function histSw(): string {return viewSw('data-hs',[['l','Záznamy','cal'],['s','Štatistiky','chart']],S.hsview)}
 let svTouched=false;
 export function setSv(v: 'k'|'s'|'d'|'j'): void {svTouched=true;S.sview=v}
+function milkRecords(list: Entry[]): {dose: {ml: number; t: string} | null; day: {k: string; ml: number} | null} {
+  const L=list.filter(e=>e.type==='k'&&inPeriod(e.t));
+  let dose: {ml: number; t: string} | null=null;
+  L.forEach(e=>{if((e.ml||0)>(dose?dose.ml:0))dose={ml:e.ml||0,t:e.t}});
+  const per=new Map<string,number>();L.forEach(e=>per.set(e.t.slice(0,10),(per.get(e.t.slice(0,10))||0)+(e.ml||0)));
+  let day: {k: string; ml: number} | null=null;
+  per.forEach((ml,k)=>{if(!day||ml>day.ml)day={k,ml}});
+  return{dose,day};
+}
+const row=(l: string,v: string,i?: string): string=>`<div class="srow"><span>${i?ic(i):''}${l}</span><b>${v}</b></div>`;
+/** 24-hodinový kruh: bodky = kŕmenia v období (väčšia = viac ml), oblúk = najdlhšia pauza. */
+function ringSvg(list: Entry[], type: 'k'|'s', longest: {m: number; from: string; to: string} | null): string {
+  const cx=150,cy=142,R=82,SW=26,col=type==='k'?'var(--feed)':'var(--poop)',hr=(t: string): number=>+t.slice(11,13)+(+t.slice(14,16))/60;
+  const pt=(h: number,r: number): [number,number]=>{const a=h/24*2*Math.PI-Math.PI/2;return[cx+r*Math.cos(a),cy+r*Math.sin(a)]};
+  const f=(n: number): string=>n.toFixed(1);
+  const arc=(h1: number,h2: number,st: string,w: number,op: number,cap='butt'): string=>{const span=((h2-h1)+24)%24,a=pt(h1,R),b=pt(h2,R);
+    return`<path d="M${f(a[0])} ${f(a[1])} A${R} ${R} 0 ${span>12?1:0} 1 ${f(b[0])} ${f(b[1])}" fill="none" stroke="${st}" stroke-width="${w}" stroke-linecap="${cap}" opacity="${op}"/>`};
+  let g=arc(6,21,'#ffd96a',SW,.28)+arc(21,6,'#9a8fe0',SW,.26);
+  if(longest)g+=longest.m>=1380?`<circle cx="${cx}" cy="${cy}" r="${R}" fill="none" stroke="#8f7ae0" stroke-width="${SW-8}" opacity=".9" stroke-dasharray="2 7" stroke-linecap="round"/>`:arc(hr(longest.from),hr(longest.to),'#8f7ae0',SW-8,.9,'round');
+  const sv=(n: string,x: number,y: number,z: number): string=>ic(n).replace('<svg class="ic ic-img"',`<svg x="${f(x-z/2)}" y="${f(y-z/2)}" width="${z}" height="${z}" style="width:${z}px;height:${z}px"`);
+  const m=pt(0,R+34),u=pt(12,R+34);g+=sv('g_ui_ig_mesiac',m[0],m[1],46)+sv('g_ui_ig_slnko',u[0],u[1],46);
+  [6,18].forEach(h=>{const p=pt(h,R+30);g+=`<text x="${f(p[0])}" y="${f(p[1]+4)}" text-anchor="middle" fill="var(--muted)" style="font-size:12px;font-weight:700">${pad(h)}:00</text>`});
+  const fe=list.filter(e=>e.type===type&&inPeriod(e.t)).map(e=>({h:hr(e.t),ml:e.ml||0})).sort((x,y)=>x.h-y.h),seen: number[]=[];
+  fe.forEach(e=>{const near=seen.filter(h=>Math.abs(h-e.h)<.6||Math.abs(h-e.h)>23.4).length;seen.push(e.h);
+    const p=pt(e.h,R+[0,-8,8][near%3]),r=type==='k'?3+Math.min(3,e.ml/45):4.5;
+    g+=`<circle cx="${f(p[0])}" cy="${f(p[1])}" r="${f(r)}" fill="${col}" stroke="var(--card)" stroke-width="1.6"/>`});
+  g+=sv('g_ui_ig_trofej',cx,cy-34,34)+`<text x="${cx}" y="${cy+14}" text-anchor="middle" fill="var(--ink)" style="font-size:24px;font-weight:800">${longest?fmtGap(longest.m):'–'}</text><text x="${cx}" y="${cy+33}" text-anchor="middle" fill="var(--muted)" style="font-size:12px">najdlhšia pauza</text>`;
+  return`<svg viewBox="0 0 300 300" width="100%" role="img" aria-label="24-hodinový kruh s časmi ${type==='k'?'kŕmení':'stolíc'}${longest?' a najdlhšou pauzou '+fmtGap(longest.m):''}">${g}<circle cx="34" cy="288" r="5" fill="${col}"/><text x="44" y="292" fill="var(--muted)" style="font-size:12px">${type==='k'?'kŕmenie (väčšia = viac ml)':'stolica'}</text><rect x="214" y="283" width="14" height="10" rx="5" fill="#8f7ae0"/><text x="234" y="292" fill="var(--muted)" style="font-size:12px">pauza</text></svg>`;
+}
+function milkStats(list: Entry[], months: string[]): string {
+  const days=[...groupByDay(list).keys()].sort();
+  if(!S.chartDay)S.chartDay=days.includes(todayKey())?todayKey():(days[days.length-1]||todayKey());
+  const wk=S.per!=='m',w=weekAvg(list,1,7),p=weekAvg(list,8,14),st=periodStats(list),g=feedGaps(list,inPeriod),rec=milkRecords(list);
+  const df=p.n?w.ml-p.ml:null,lbl=wk?'7 dní':'mesiac';
+  const nm=S.growth.settings?.name||'Dieťatko',who=/a$/.test(nm)?'vypila':'vypil';
+  const perDay=wk?w.cnt:Math.round(st.perDay*10)/10,avg=wk?w.ml:st.avgDay,tot=wk?w.tot:st.total;
+  const ds=wk&&df!=null?df:null;
+  const cmp=ds==null?'':ds===0?' To je rovnako ako minulý týždeň.':` To je o <b class="ck">${Math.abs(ds)} ml</b> ${ds>0?'viac':'menej'} ako minulý týždeň.`;
+  
+  const info=(wk?w.n:st.feeds)?`<div class="card info"><div class="ihead">${ic('g_ui_ig_kalendar')}<span>${wk?'Posledných 7 dní':'Mesiac'}</span></div><p class="isent">${esc(nm)} ${who} <b class="ck">${tot.toLocaleString('sk-SK')} ml</b>, v priemere <b class="ck">${avg} ml</b> denne, rozdelených na <b class="ck">${String(perDay).replace('.',',')} kŕmení</b>.${cmp}</p>${ringSvg(list,'k',g.longest)}</div>`
+    :'<div class="card empty">Zatiaľ málo dát.<br><small>Prehľad sa objaví po pár dňoch zápisov.</small></div>';
+  const tabs=([['p','Príjem'],['k','Kŕmenia'],['d','Dávky']] as [string,string][]).map(([k,l])=>`<button type="button" data-ct="${k}" aria-pressed="${S.ctab===k}">${l}</button>`).join('');
+  const hid=(k: string)=>S.ctab===k?'':' hidden';
+  const when=g.longest?(g.longest.from.slice(0,10)===g.longest.to.slice(0,10)?shortDate(g.longest.to.slice(0,10))+' '+g.longest.from.slice(11)+' → '+g.longest.to.slice(11):shortDate(g.longest.from.slice(0,10))+' '+g.longest.from.slice(11)+' → '+shortDate(g.longest.to.slice(0,10))+' '+g.longest.to.slice(11)):'';
+  const perSw=`<div class="ctabs" role="group" aria-label="Obdobie">${([['w','Posledných 7 dní'],['m','Mesiac']] as [string,string][]).map(([k,l])=>`<button type="button" data-per="${k}" aria-pressed="${S.per===k}">${l}</button>`).join('')}</div>`;
+  return`<div style="margin-top:12px">${perSw}</div>${wk?'':monthSelHtml(months)}${info}
+    <div class="card" style="margin-top:10px"><div class="ctabs" role="group" aria-label="Graf">${tabs}</div>
+      <div${hid('p')}><p class="ctp">Čiarkovaná čiara je denný priemer.</p><div id="ch1"></div></div>
+      <div${hid('k')}><div class="legend"><span><i style="background:var(--feed)"></i>Kŕmenia</span><span><i style="background:var(--poop)"></i>Stolice</span></div><div id="ch2"></div></div>
+      <div${hid('d')}><div class="f" style="margin:6px 4px 8px"><input type="date" id="chDay" value="${S.chartDay}" aria-label="Deň pre graf dávok"></div><div id="ch3"></div></div></div>
+    <div class="card slist" style="margin-top:10px">${row('Počet kŕmení',String(st.feeds),'g_ui_ig_flasa')}${row('Priemerná dávka',st.avgDose+' ml','g_ui_ig_kvapka')}${row('Najdlhšia pauza',g.longest?fmtGap(g.longest.m):'–','g_ui_ig_mesiac')}${when?`<p class="sub srec">${when}</p>`:''}${row('Najväčšia dávka',rec.dose?rec.dose.ml+' ml':'–','g_ui_ig_trofej')}${rec.dose?`<p class="sub srec">${shortDate(rec.dose.t.slice(0,10))} o ${rec.dose.t.slice(11)}</p>`:''}</div>`;
+}
 export function renderStats(): void {
   const td=stage()==='toddler',list=all(),months=monthsAvailable();let V=S.sview||'k';if(td&&!svTouched)V='j';if(V==='j'&&!td)V='k';S.sview=V;
   if(!S.month||!months.includes(S.month))S.month=months[0];
@@ -180,32 +243,7 @@ export function renderStats(): void {
   if(V==='j')body=statsJ(months);
   else if(V==='s')body=statsS(list,months);
   else if(V==='d')body=statsD(list,months);
-  else{
-    const st=monthStats(list,S.month);
-    const days=[...groupByDay(list).keys()].sort();
-    if(!S.chartDay)S.chartDay=days.includes(todayKey())?todayKey():(days[days.length-1]||todayKey());
-    body=`    <h2 style="margin-top:12px">Posledných 7 dní</h2>
-    ${weekCard(list)}
-    <h2>Súhrn mesiaca</h2>
-    ${monthSelHtml(months)}
-    <div class="grid5">
-      <div class="card stat"><small>Celkový objem</small><b>${st.total.toLocaleString('sk-SK')} ml</b><span>spolu za mesiac</span></div>
-      <div class="card stat"><small>Denný priemer</small><b>${st.avgDay} ml</b><span>bez dnešného dňa</span></div>
-      <div class="card stat"><small>Počet kŕmení</small><b>${st.feeds}</b><span>celkovo zapísaných</span></div>
-      <div class="card stat"><small>Priemerná dávka</small><b>${st.avgDose} ml</b><span>na 1 kŕmenie</span></div>
-      <div class="card stat"><small>Počet stolíc</small><b>${st.poops}</b><span>celkovo za mesiac</span></div>
-      ${(()=>{const g=feedGaps(list,S.month),L=g.longest;
-        const when=L?(L.from.slice(0,10)===L.to.slice(0,10)?shortDate(L.to.slice(0,10))+' '+L.from.slice(11)+' → '+L.to.slice(11):shortDate(L.from.slice(0,10))+' '+L.from.slice(11)+' → '+shortDate(L.to.slice(0,10))+' '+L.to.slice(11)):'&nbsp;';
-        return`<div class="card stat" style="grid-column:1/-1"><small>Najdlhšia pauza medzi kŕmeniami</small><b>${L?fmtGap(L.m):'–'}</b><span>${when}${g.avg!=null?'<br>priemerná pauza '+fmtGap(g.avg):''}</span></div>`})()}
-    </div>
-    <h2>Grafy</h2>
-    <div class="charts">
-      <div class="card"><h3>Denný príjem mlieka</h3><p class="sub">Čiarkovaná čiara je denný priemer.</p><div id="ch1"></div></div>
-      <div class="card"><h3>Počet kŕmení a stolíc za deň</h3>
-        <div class="legend"><span><i style="background:var(--feed)"></i>Kŕmenia</span><span><i style="background:var(--poop)"></i>Stolice</span></div><div id="ch2"></div></div>
-      <div class="card"><h3>Dávky počas dňa</h3><div class="f" style="margin:6px 4px 8px"><input type="date" id="chDay" value="${S.chartDay}" aria-label="Deň pre graf dávok"></div><div id="ch3"></div></div>
-    </div>`;
-  }
+  else body=milkStats(list,months);
   $('p-stats').innerHTML=histSw()+sw+body;
   drawStatsCharts();
 }
@@ -214,16 +252,17 @@ export function drawCharts(): void {
   const list=all(),g=groupByDay(list);
   const W=Math.max(280,c1.clientWidth||320);
   // graf 1 + 2: dni mesiaca od prvého záznamu po posledný (alebo dnes)
-  const keys=[...g.keys()].filter(k=>k.startsWith(S.month)).sort();
-  if(!keys.length){c1.innerHTML=$('ch2').innerHTML='<div class="empty">V tomto mesiaci nie sú záznamy.</div>'}
+  const keys=[...g.keys()].filter(k=>inPeriod(k)).sort();
+  if(!keys.length){c1.innerHTML=$('ch2').innerHTML='<div class="empty">V tomto období nie sú záznamy.</div>'}
   else{
-    const first=keys[0];let last=keys[keys.length-1];
-    if(todayKey().startsWith(S.month)&&todayKey()>last)last=todayKey();
+    let first=keys[0],last=keys[keys.length-1];
+    if(S.per!=='m'){first=weekStartKey();last=todayKey()}
+    else if(todayKey().startsWith(S.month)&&todayKey()>last)last=todayKey();
     const ds: string[]=[];for(let d=new Date(+first.slice(0,4),+first.slice(5,7)-1,+first.slice(8)),e=new Date(+last.slice(0,4),+last.slice(5,7)-1,+last.slice(8));d<=e;d.setDate(d.getDate()+1))ds.push(dayKey(d));
     const labels=ds.map(k=>(+k.slice(8))+'.'+(+k.slice(5,7))+'.');
     const val=(k: string,f: (x: DayGroup)=>number)=>g.get(k)?f(g.get(k)!):0;
     const mls=ds.map(k=>val(k,x=>x.ml));
-    const st=monthStats(list,S.month);
+    const st=periodStats(list);
     const pi=ds.indexOf(todayKey());
     c1.innerHTML=barChart({W,labels,series:[{values:mls,cls:'cfeed',unit:' ml',name:'ml'}],avg:st.avgDay||0,vals:ds.length<=12,partial:pi,
       aria:'Denný príjem mlieka v ml, priemer '+st.avgDay+' ml'});

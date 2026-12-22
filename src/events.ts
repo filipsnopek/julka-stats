@@ -31,7 +31,7 @@ document.addEventListener('click', ev => {
 document.addEventListener('keydown', ev => { if (ev.key === 'Escape') closeFab(); });
 
 document.addEventListener('click', ev => {
-  const t = targetEl(ev)?.closest<HTMLElement>('[data-tab],[data-add],[data-edit],[data-day],[data-addg],[data-editg],[data-addm],[data-editm],[data-gv],[data-sv],[data-dv],[data-gohv],[data-hs],[data-addf],[data-editf],[data-copyf],[data-tooth],[data-addh],[data-edith],[data-keyh],[data-sup],[data-setsup],[data-msall],[data-hmore],[data-stset],[data-stok],#toastAct,#more');
+  const t = targetEl(ev)?.closest<HTMLElement>('[data-tab],[data-add],[data-edit],[data-day],[data-addg],[data-editg],[data-addm],[data-editm],[data-gv],[data-sv],[data-ct],[data-per],[data-st],[data-dv],[data-gohv],[data-hs],[data-addf],[data-editf],[data-copyf],[data-tooth],[data-addh],[data-edith],[data-keyh],[data-sup],[data-setsup],[data-msall],[data-hmore],[data-stset],[data-stok],#toastAct,#more');
   if (!t) return;
   if (t.id === 'toastAct') { runToastAction(); return; }
   if (t.dataset.stok !== undefined) { dismissStageNotice(); render(); return; }
@@ -48,6 +48,9 @@ document.addEventListener('click', ev => {
     openForm({ id: e.id, type: e.type, ml: e.ml, sup: e.sup, date: e.t.slice(0, 10), time: e.t.slice(11), note: e.note });
   }
   else if (t.dataset.gv) { markFresh(); S.gview = t.dataset.gv as 'w' | 'l'; S.gsel = null; renderGrowth(); }
+  else if (t.dataset.st) { S.stab = t.dataset.st as 'd' | 't'; renderStats(); }
+  else if (t.dataset.per) { S.per = t.dataset.per as 'w' | 'm'; renderStats(); }
+  else if (t.dataset.ct) { S.ctab = t.dataset.ct as 'p' | 'k' | 'd'; renderStats(); }
   else if (t.dataset.sv) { markFresh(); setSv(t.dataset.sv as 'k' | 's' | 'd' | 'j'); renderStats(); }
   else if (t.dataset.gohv) { markFresh(); if (t.dataset.gohv === 'p') { S.tab = 'dev'; S.dview = 'p'; } else S.tab = 'health'; render(); window.scrollTo(0, 0); }
   else if (t.dataset.dv) { markFresh(); S.dview = t.dataset.dv as 'r' | 'm' | 'p' | 'z'; render(); }

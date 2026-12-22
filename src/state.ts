@@ -22,6 +22,9 @@ export interface AppStore {
   fr: FoodReact;
   gview: 'w' | 'l';
   sview: 'k' | 's' | 'd' | 'j';
+  ctab: 'p' | 'k' | 'd';
+  per: 'w' | 'm';
+  stab: 'd' | 't';
   /** História: záznamy / štatistiky; Vývoj: rast, míľniky, príkrmy, zuby */
   hsview: 'l' | 's';
   dview: 'r' | 'm' | 'p' | 'z';
@@ -52,7 +55,7 @@ export interface AppStore {
 
 export const S: AppStore = {
   entries: [], temps: [], growth: { settings: {}, rows: [] }, gtemps: [], ms: [], mtemps: [], foods: [], teeth: [], health: [], tedit: null, hedit: null, hkey: '', ht: 'p', fedit: null, fr: 'ok',
-  gview: 'w', sview: 'k', hsview: 'l', dview: 'r', medit: null, micon: 'g_uspech', gediting: null, tab: 'today', me: '', who: '',
+  gview: 'w', sview: 'k', ctab: 'p', per: 'w', stab: 'd', hsview: 'l', dview: 'r', medit: null, micon: 'g_uspech', gediting: null, tab: 'today', me: '', who: '',
   inflight: 0, loaded: false, month: '', chartDay: '', open: new Set(), histCount: 14,
   editing: null, supBusy: new Set(), formType: 'k', tmpN: 0, gsel: null, gtips: {},
 };
