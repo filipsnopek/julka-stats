@@ -65,6 +65,18 @@ export function daysCount(ym: string): number { // koľko dní mesiaca už „be
   const last=tk.startsWith(ym)?+tk.slice(8):dim;
   return Math.max(1,last-first+1)}
 export function fmtGap(min: number): string {const h=Math.floor(min/60);return h>=48?Math.floor(h/24)+' d '+(h%24)+' h':h>=1?h+' h '+(min%60?min%60+' min':''):min+' min'}
+/** Pauzy medzi kŕmeniami (mlieko) v mesiaci – počíta sa pauza, ktorej koniec (ďalšie kŕmenie) padol do mesiaca. */
+export function feedGaps(list: Entry[], ym: string): {longest: {m: number; from: string; to: string} | null; avg: number | null} {
+  const ff=list.filter(e=>e.type==='k').sort((a,b)=>a.t<b.t?-1:a.t>b.t?1:0);
+  let longest: {m: number; from: string; to: string} | null=null,sum=0,n=0;
+  for(let i=1;i<ff.length;i++){
+    if(!ff[i].t.startsWith(ym))continue;
+    const m=Math.round((+parseT(ff[i].t)-+parseT(ff[i-1].t))/60000);
+    if(m<=0)continue;
+    sum+=m;n++;if(!longest||m>longest.m)longest={m,from:ff[i-1].t,to:ff[i].t};
+  }
+  return{longest,avg:n?Math.round(sum/n):null};
+}
 export function stoolStats(list: Entry[]) {
   const g=groupByDay(list),cnt=(k: string)=>g.get(k)?g.get(k)!.poops.length:0;
   const wk=(from: number,to: number)=>{let t=0;for(let i=from;i<=to;i++){const d=new Date();d.setDate(d.getDate()-i);t+=cnt(dayKey(d))}return t};
@@ -182,6 +194,9 @@ export function renderStats(): void {
       <div class="card stat"><small>Počet kŕmení</small><b>${st.feeds}</b><span>celkovo zapísaných</span></div>
       <div class="card stat"><small>Priemerná dávka</small><b>${st.avgDose} ml</b><span>na 1 kŕmenie</span></div>
       <div class="card stat"><small>Počet stolíc</small><b>${st.poops}</b><span>celkovo za mesiac</span></div>
+      ${(()=>{const g=feedGaps(list,S.month),L=g.longest;
+        const when=L?(L.from.slice(0,10)===L.to.slice(0,10)?shortDate(L.to.slice(0,10))+' '+L.from.slice(11)+' → '+L.to.slice(11):shortDate(L.from.slice(0,10))+' '+L.from.slice(11)+' → '+shortDate(L.to.slice(0,10))+' '+L.to.slice(11)):'&nbsp;';
+        return`<div class="card stat" style="grid-column:1/-1"><small>Najdlhšia pauza medzi kŕmeniami</small><b>${L?fmtGap(L.m):'–'}</b><span>${when}${g.avg!=null?'<br>priemerná pauza '+fmtGap(g.avg):''}</span></div>`})()}
     </div>
     <h2>Grafy</h2>
     <div class="charts">
