@@ -1,5 +1,6 @@
 import { dayRows, foodIc, foodItems, yesterdayOffer } from './foods.js';
 import { toast } from './toast.js';
+import { isNewEntry } from './fresh.js';
 import { stage, stageNotice, TSLOTS } from './stage.js';
 import { healthReminder } from './health.js';
 import { histSw } from './stats.js';
@@ -57,17 +58,18 @@ function editedTag(e: Entry): string {
 }
 export function rowHtml(e: Entry): string {
   const meta=[esc(e.who),esc(e.note)].filter(Boolean).join(' · ')+(e.editedAt||e.editedBy?(e.who||e.note?' · ':'')+editedTag(e):'');
-  const pend=String(e.id).startsWith('tmp')?' pending':'';
+  const pend=(String(e.id).startsWith('tmp')?' pending':'')+(isNewEntry(e.id)?' isnew':'');
+  const nb=isNewEntry(e.id)?'<i class="nbadge">nové</i>':'';
   if(e.type==='o'){
     const l=supsOf(e);
     return `<li><button class="row${pend}" data-edit="${esc(e.id)}">
     <span class="ico o">${l.map(x=>x.e).join('')||ic('pill')}</span>
-    <span class="rmain"><b>${esc(l.map(x=>x.n).join(', ')||'Doplnok')}</b><small>${[ 'doplnok mimo kŕmenia',esc(e.who),esc(e.note)].filter(Boolean).join(' · ')}${e.editedAt||e.editedBy?' · '+editedTag(e):''}</small></span>
+    <span class="rmain"><b>${esc(l.map(x=>x.n).join(', ')||'Doplnok')}${nb}</b><small>${[ 'doplnok mimo kŕmenia',esc(e.who),esc(e.note)].filter(Boolean).join(' · ')}${e.editedAt||e.editedBy?' · '+editedTag(e):''}</small></span>
     <span class="rtime">${e.t.slice(11)}</span></button></li>`;
   }
   return `<li><button class="row${pend}" data-edit="${esc(e.id)}">
     <span class="ico ${e.type}">${ic(e.type==='k'?'bottle':'poop')}</span>
-    <span class="rmain"><b>${e.type==='k'?(e.ml||'?')+' ml':'Stolica'}</b>${supIcons(e)}${meta?`<small>${meta}</small>`:''}</span>
+    <span class="rmain"><b>${e.type==='k'?(e.ml||'?')+' ml':'Stolica'}${nb}</b>${supIcons(e)}${meta?`<small>${meta}</small>`:''}</span>
     <span class="rtime">${(+e.t.slice(11,13)>=22||+e.t.slice(11,13)<6)?`<span class="moon" aria-label="v noci">${ic('moon')}</span>`:''}${e.t.slice(11)}</span></button></li>`;
 }
 export function lastOf(list: Entry[], type: EntryType): Entry | null {for(let i=list.length-1;i>=0;i--)if(list[i].type===type&&+parseT(list[i].t)<=Date.now()+60000)return list[i];return null}

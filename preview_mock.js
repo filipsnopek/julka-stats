@@ -6,6 +6,8 @@
 (function(){
  window.APP_CONFIG={apiUrl:'https://preview.invalid/exec',clientId:'preview.apps.googleusercontent.com'};
  try{localStorage.setItem('jk_sess',JSON.stringify({token:'preview',exp:Date.now()+1e10,email:'demo@example.com',name:'Mama',picture:"data:image/svg+xml;utf8,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' fill='%23f4b6a0'/%3E%3Ccircle cx='32' cy='25' r='11' fill='%23fff3e8'/%3E%3Cpath d='M10 64c2-16 12-22 22-22s20 6 22 22z' fill='%23fff3e8'/%3E%3C/svg%3E"}))}catch(e){}
+ try{['knownIds','newIds','stageSeen'].forEach(k=>localStorage.removeItem(k))}catch(e){}
+ (window.__mem=window.__mem||{}).who='Mama';
  try{if(!localStorage.getItem('who'))localStorage.setItem('who','Mama')}catch(e){}
  let seed=4242;const rnd=()=>(seed=(seed*1103515245+12345)%2147483648)/2147483648;
  const pad=n=>String(n).padStart(2,'0');
@@ -75,13 +77,15 @@
   const q=JSON.parse(opt.body);
   return new Promise(res=>setTimeout(()=>{let body;
    try{body={ok:true,data:q.fn==='getState'?st():api[q.fn](q.arg)}}catch(e){body={ok:false,error:e.message}}
-   res(new Response(JSON.stringify(body),{status:200,headers:{'Content-Type':'application/json'}}))},300));
+   res(new Response(JSON.stringify(body),{status:200,headers:{'Content-Type':'application/json'}}))},q.fn==='getState'?1100:300));
  };
  window.addEventListener('DOMContentLoaded',()=>{
   const sw=document.createElement('div');sw.style.cssText='position:fixed;bottom:88px;left:8px;z-index:99;display:flex;gap:4px;background:#fff;border:2px solid #e8590c;border-radius:99px;padding:3px;font:700 12px system-ui';
   sw.innerHTML='<span style="padding:4px 6px;color:#e8590c">Vek:</span>';
   [['2 mesiace',56],['7 mesiacov',215],['14 mesiacov',425]].forEach(([l,days],i)=>{const b=document.createElement('button');b.textContent=l;b.style.cssText='border:0;border-radius:99px;padding:4px 10px;font:inherit;cursor:pointer;background:'+(i<2?'#fff':'#e8590c')+';color:'+(i<2?'#e8590c':'#fff');
    b.onclick=()=>{{const v=['baby','baby','solids'][i];(window.__mem=window.__mem||{}).stageSeen=v;try{localStorage.setItem('stageSeen',v)}catch(e){}};settings.birth=dk(new Date(now.getFullYear(),now.getMonth(),now.getDate()-days));[...sw.querySelectorAll('button')].forEach(x=>{x.style.background='#fff';x.style.color='#e8590c'});b.style.background='#e8590c';b.style.color='#fff';document.getElementById('sync').click()};sw.appendChild(b)});
+  const nb=document.createElement('button');nb.textContent='＋ nové od Ocka';nb.style.cssText='border:0;border-radius:99px;padding:4px 10px;font:inherit;cursor:pointer;background:#1c7ed6;color:#fff';
+  nb.onclick=()=>{const t=Date.now();[[22,'k',110],[6,'s',null]].forEach(([m,ty,ml])=>entries.push({id:id(),t:fmt(new Date(t-m*60000)),type:ty,ml:ml,who:'Ocko',note:'',sup:[]}));document.getElementById('sync').click()};sw.appendChild(nb);
   document.body.appendChild(sw);
 const b=document.createElement('div');b.textContent='NÁHĽAD – testovacie dáta (neukladá sa)';
   b.style.cssText='position:fixed;top:0;left:0;right:0;z-index:99;background:#e8590c;color:#fff;font:700 11px system-ui;text-align:center;padding:2px;pointer-events:none';document.body.appendChild(b)});

@@ -6,7 +6,7 @@ import { readFileSync, writeFileSync, rmSync, readdirSync } from 'node:fs';
 execSync((process.env.TSC || 'npx tsc') + ' -p .', { stdio: 'inherit' });
 
 // poradie je dôležité len pre konštanty, ktoré sa vyhodnocujú hneď pri načítaní (funkcie sa „zdvihnú“)
-const order = ['util', 'anim', 'icons', 'config', 'state', 'toast', 'auth', 'api', 'sync', 'today', 'stats',
+const order = ['util', 'anim', 'icons', 'config', 'state', 'fresh', 'toast', 'auth', 'api', 'sync', 'today', 'stats',
   'growth', 'milestones', 'render', 'form', 'who', 'theme', 'datefield', 'supmgr', 'settings', 'stage', 'foods', 'health', 'events', 'main'];
 
 // poistka: každý modul v src/ musí byť v zozname, inak by v app.js chýbal
