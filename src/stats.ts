@@ -1,6 +1,9 @@
 import { nf, shortDate, viewSw } from './growth.js';
 import { SUPS } from './icons.js';
 import { S } from './state.js';
+import { stage } from './stage.js';
+import { foodIc } from './foods.js';
+import { ic } from './icons.js';
 import type { DayGroup, Entry } from './types.js';
 import { all, groupByDay, lastOf, monthStats } from './today.js';
 import { $, MONTHS, dayKey, esc, pad, parseT, sum, todayKey } from './util.js';
@@ -14,7 +17,7 @@ export interface BarOpts {
   /** zobraziť hodnoty nad stĺpcami */ vals?: boolean;
   /** priemerná čiara */ avg?: number;
   /** index čiastočného (dnešného) stĺpca */ partial?: number;
-  labelW?: number; aria: string;
+  labelW?: number; aria: string; avgUnit?: string;
 }
 export function barChart(o: BarOpts): string {
   const W=o.W,H=o.H||220,m={l:36,r:6,t:o.vals?20:10,b:26};
@@ -34,7 +37,7 @@ export function barChart(o: BarOpts): string {
   }));
   o.labels.forEach((l,i)=>{if(i%every===0)s+=`<text x="${m.l+i*band+band/2}" y="${H-8}" text-anchor="middle">${esc(l)}</text>`});
   if(o.avg){s+=`<line x1="${m.l}" x2="${W-m.r}" y1="${y(o.avg)}" y2="${y(o.avg)}" stroke="var(--poop)" stroke-width="1.5" stroke-dasharray="5 4"/>
-    <text x="${W-m.r}" y="${y(o.avg)-5}" text-anchor="end" style="fill:var(--poop);font-weight:650">Ø ${o.avg} ml</text>`}
+    <text x="${W-m.r}" y="${y(o.avg)-5}" text-anchor="end" style="fill:var(--poop);font-weight:650">Ø ${nf(o.avg,1)}${o.avgUnit??' ml'}</text>`}
   return s+'</svg>';
 }
 export function monthsAvailable(): string[] {
@@ -122,14 +125,48 @@ export function statsD(list: Entry[], months: string[]): string {
       <p class="sub" style="margin:0 14px 12px">${lastT?'Naposledy: '+shortDate(lastT.slice(0,10))+' o '+lastT.slice(11):'Zatiaľ nepodané.'}</p></div>`}).join('');
   return`<h2 style="margin-top:12px">Doplnky v mesiaci</h2>${monthSelHtml(months)}${cards}`;
 }
-export function drawStatsCharts(): void {if(S.sview==='s')drawStoolCharts();else if(!S.sview||S.sview==='k')drawCharts()}
+export function drawStatsCharts(): void {if(S.sview==='j'&&stage()==='toddler')drawFoodCharts();else if(S.sview==='s')drawStoolCharts();else if(!S.sview||S.sview==='k')drawCharts()}
+/** Jedlo (od 12 mesiacov): jedlá v mesiaci podľa dní, najčastejšie a nové potraviny. */
+const foodsOf=(ym: string)=>S.foods.filter(f=>f.d.startsWith(ym));
+export function statsJ(months: string[]): string {
+  const fs=foodsOf(S.month),tk=todayKey(),dayN=new Set(fs.map(f=>f.d)).size;
+  const before=new Set(S.foods.filter(f=>f.d<S.month+'-01').map(f=>f.name.trim().toLowerCase()));
+  const fresh=new Set(fs.map(f=>f.name.trim().toLowerCase()).filter(n=>!before.has(n))).size;
+  const cnt=new Map<string,{n: string;c: number}>();fs.forEach(f=>{const k=f.name.trim().toLowerCase(),e=cnt.get(k)||{n:f.name,c:0};e.c++;cnt.set(k,e)});
+  const top=[...cnt.values()].sort((a,b)=>b.c-a.c||(a.n<b.n?-1:1)).slice(0,6);
+  const avg=dayN?Math.round(fs.length/dayN*10)/10:0;
+  const rows=top.map(e=>`<li><div class="row"><span class="ico o" style="background:var(--feed-soft)">${ic(foodIc(e.n))}</span><span class="rmain"><b>${esc(e.n)}</b></span><span class="pill fr">${e.c}×</span></div></li>`).join('');
+  return`<h2 style="margin-top:12px">Súhrn mesiaca</h2>${monthSelHtml(months)}
+    <div class="grid5">
+      <div class="card stat"><small>Počet jedál</small><b>${fs.length}</b><span>zapísaných za mesiac</span></div>
+      <div class="card stat"><small>Jedál denne</small><b>${nf(avg,1)}</b><span>v dňoch so záznamom</span></div>
+      <div class="card stat"><small>Nové potraviny</small><b>${fresh}</b><span>prvýkrát v mesiaci</span></div>
+      <div class="card stat"><small>Dní so záznamom</small><b>${dayN}</b><span>${tk.startsWith(S.month)?'do dnes':'v mesiaci'}</span></div>
+    </div>
+    <h2>Grafy</h2>
+    <div class="charts"><div class="card"><h3>Jedál za deň</h3><p class="sub">Čiarkovaná čiara je priemer.</p><div id="fch1"></div></div></div>
+    <h2>Najčastejšie jedlá</h2>
+    ${rows?`<div class="card"><ul class="list">${rows}</ul></div>`:'<div class="card"><div class="empty">V tomto mesiaci nie sú zapísané jedlá.</div></div>'}`;
+}
+export function drawFoodCharts(): void {
+  const c=$('fch1');if(!c)return;
+  const W=Math.max(280,c.clientWidth||320),[y,m]=S.month.split('-').map(Number),dim=new Date(y,m,0).getDate(),tk=todayKey();
+  const fs=foodsOf(S.month);
+  if(!fs.length){c.innerHTML='<div class="empty">V tomto mesiaci nie sú zapísané jedlá.</div>';return}
+  const last=tk.startsWith(S.month)?+tk.slice(8):dim,ds: string[]=[];for(let d=1;d<=last;d++)ds.push(S.month+'-'+pad(d));
+  const vals=ds.map(k=>fs.filter(f=>f.d===k).length),act=vals.filter(v=>v>0);
+  c.innerHTML=barChart({W,labels:ds.map(k=>(+k.slice(8))+'.'+(+k.slice(5,7))+'.'),series:[{values:vals,cls:'cfeed',name:'jedlá'}],avg:act.length?sum(act)/act.length:0,avgUnit:'',vals:ds.length<=12,partial:tk.startsWith(S.month)?ds.indexOf(tk):undefined,aria:'Počet jedál za deň'});
+}
 export function histSw(): string {return viewSw('data-hs',[['l','Záznamy','cal'],['s','Štatistiky','chart']],S.hsview)}
+let svTouched=false;
+export function setSv(v: 'k'|'s'|'d'|'j'): void {svTouched=true;S.sview=v}
 export function renderStats(): void {
-  const list=all(),months=monthsAvailable(),V=S.sview||'k';
+  const td=stage()==='toddler',list=all(),months=monthsAvailable();let V=S.sview||'k';if(td&&!svTouched)V='j';if(V==='j'&&!td)V='k';S.sview=V;
   if(!S.month||!months.includes(S.month))S.month=months[0];
-  const sw=viewSw('data-sv',[['k','Kŕmenie','bottle'],['s','Stolica','poop'],['d','Doplnky','pill']],V);
+  const sw=viewSw('data-sv',[...(td?[['j','Jedlo','spoon'] as [string,string,string]]:[]),['k',td?'Mlieko':'Kŕmenie','bottle'],['s','Stolica','poop'],['d','Doplnky','pill']],V);
   let body: string;
-  if(V==='s')body=statsS(list,months);
+  if(V==='j')body=statsJ(months);
+  else if(V==='s')body=statsS(list,months);
   else if(V==='d')body=statsD(list,months);
   else{
     const st=monthStats(list,S.month);

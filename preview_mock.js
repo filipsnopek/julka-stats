@@ -32,12 +32,12 @@
  }
   // samostatné podania doplnkov (mimo kŕmenia)
  [[1,'s',15,40],[2,'s',21,10],[3,'p',9,15],[0,'d',8,30]].forEach(([back,k,h,mi])=>{const d=new Date(now.getFullYear(),now.getMonth(),now.getDate()-back,h,mi);if(d<=now)entries.push({id:id(),t:fmt(d),type:'o',ml:null,who:'Mama',note:'',sup:[k]})});
- const birth=new Date(now.getFullYear(),now.getMonth(),now.getDate()-56);
+ const birth=new Date(now.getFullYear(),now.getMonth(),now.getDate()-425);
  let settings={name:'Test',birth:dk(birth),bw:2900,bl:47};
  const gpts=[[0,2900,47],[8,2850,null],[15,3250,50],[28,3800,52],[42,4350,54],[56,4900,56]];
  let grows=gpts.map(([a,w,l])=>({id:id(),d:dk(new Date(birth.getFullYear(),birth.getMonth(),birth.getDate()+a)),w,l,note:a===0?'pôrod':a===28?'pediatrička':''}));
  let sups=[{k:'d',n:'Vitamín D',i:'sun',a:true},{k:'p',n:'Probiotiká',i:'probio',a:true},{k:'s',n:'Simetikón',i:'wind',a:true}];
- let foods=[{id:id(),d:dk(new Date(now.getFullYear(),now.getMonth(),now.getDate()-6)),name:'Mrkva',r:'ok',note:'',who:'Mama'},{id:id(),d:dk(new Date(now.getFullYear(),now.getMonth(),now.getDate()-3)),name:'Jablko',r:'tummy',note:'trochu nafúknuté',who:'Ocko'}];
+ const yd=dk(new Date(now.getFullYear(),now.getMonth(),now.getDate()-1));const td=dk(now);let foods=[{id:id(),d:yd,name:'Ovsená kaša',r:'ok',note:'',who:'Mama',t:'07:45'},{id:id(),d:yd,name:'Jablko',r:'tummy',note:'',who:'Mama',t:'10:00'},{id:id(),d:yd,name:'Kuracie mäso',r:'ok',note:'',who:'Ocko',t:'12:10'},{id:id(),d:yd,name:'Zeleninová polievka',r:'ok',note:'',who:'Ocko',t:'12:05'},{id:id(),d:yd,name:'Jogurt',r:'ok',note:'',who:'Mama',t:'15:00'},{id:id(),d:yd,name:'Cestoviny',r:'ok',note:'',who:'Ocko',t:'18:00'},{id:id(),d:td,name:'Banán',r:'no',note:'odvrátila hlavu',who:'Mama',t:'10:05'},{id:id(),d:td,name:'Jablko',r:'tummy',note:'po hodine bolelo bruško',who:'Ocko',t:'10:00'},{id:id(),d:td,name:'Zeleninová polievka',r:'rash',note:'fľaky na líčkach',who:'Ocko',t:'12:15'},{id:id(),d:td,name:'Kuracie mäso',r:'ok',note:'',who:'Ocko',t:'12:20'},{id:id(),d:dk(new Date(now.getFullYear(),now.getMonth(),now.getDate()-6)),name:'Mrkva',r:'ok',note:'',who:'Mama'},{id:id(),d:dk(new Date(now.getFullYear(),now.getMonth(),now.getDate()-3)),name:'Jablko',r:'tummy',note:'trochu nafúknuté',who:'Ocko'}];
  let teeth=[{code:'81',d:dk(new Date(now.getFullYear(),now.getMonth(),now.getDate()-20)),note:''},{code:'71',d:dk(new Date(now.getFullYear(),now.getMonth(),now.getDate()-12)),note:'bolestivé'}];
  let health=[{id:id(),d:dk(new Date(birth.getFullYear(),birth.getMonth()+2,birth.getDate()+8)),t:'v',key:'hexa1',name:'Hexavakcína + pneumokok, 1. dávka',note:''},{id:id(),d:dk(new Date(birth.getFullYear(),birth.getMonth()+1,birth.getDate()+3)),t:'p',key:'',name:'3. prehliadka',note:'všetko v poriadku'}];
  let mss=[{id:id(),d:dk(new Date(birth.getFullYear(),birth.getMonth(),birth.getDate()+38)),icon:'heart',title:'Prvý úsmev',note:'pre babku'}];
@@ -80,7 +80,7 @@
  window.addEventListener('DOMContentLoaded',()=>{
   const sw=document.createElement('div');sw.style.cssText='position:fixed;bottom:88px;left:8px;z-index:99;display:flex;gap:4px;background:#fff;border:2px solid #e8590c;border-radius:99px;padding:3px;font:700 12px system-ui';
   sw.innerHTML='<span style="padding:4px 6px;color:#e8590c">Vek:</span>';
-  [['2 mesiace',56],['7 mesiacov',215]].forEach(([l,days],i)=>{const b=document.createElement('button');b.textContent=l;b.style.cssText='border:0;border-radius:99px;padding:4px 10px;font:inherit;cursor:pointer;background:'+(i?'#fff':'#e8590c')+';color:'+(i?'#e8590c':'#fff');
+  [['2 mesiace',56],['7 mesiacov',215],['14 mesiacov',425]].forEach(([l,days],i)=>{const b=document.createElement('button');b.textContent=l;b.style.cssText='border:0;border-radius:99px;padding:4px 10px;font:inherit;cursor:pointer;background:'+(i<2?'#fff':'#e8590c')+';color:'+(i<2?'#e8590c':'#fff');
    b.onclick=()=>{settings.birth=dk(new Date(now.getFullYear(),now.getMonth(),now.getDate()-days));[...sw.querySelectorAll('button')].forEach(x=>{x.style.background='#fff';x.style.color='#e8590c'});b.style.background='#e8590c';b.style.color='#fff';document.getElementById('sync').click()};sw.appendChild(b)});
   document.body.appendChild(sw);
 const b=document.createElement('div');b.textContent='NÁHĽAD – testovacie dáta (neukladá sa)';

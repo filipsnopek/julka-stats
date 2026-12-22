@@ -21,7 +21,7 @@ export interface AppStore {
   fedit: string | null;
   fr: FoodReact;
   gview: 'w' | 'l';
-  sview: 'k' | 's' | 'd';
+  sview: 'k' | 's' | 'd' | 'j';
   /** História: záznamy / štatistiky; Vývoj: rast, míľniky, príkrmy, zuby */
   hsview: 'l' | 's';
   dview: 'r' | 'm' | 'p' | 'z';

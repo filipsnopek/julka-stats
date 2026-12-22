@@ -212,7 +212,7 @@ export function initHealth(): void {
   $('hDel').onclick = () => { void deleteHealthDlg(); };
 }
 
-export const showSolids = (): boolean => stage() === 'solids' || S.foods.length > 0;
+export const showSolids = (): boolean => stage() !== 'baby' || S.foods.length > 0;
 export const showTeeth = (): boolean => showSolids() || S.teeth.length > 0;
 
 /** Pripomienka na Dnes: najbližšie očkovania a prehliadky (teraz, do 7 dní vopred alebo po termíne). */
@@ -228,7 +228,7 @@ export function healthReminder(): string {
 /** Prepínač pohľadov záložky Vývoj. */
 export function devSw(): string {
   const opts: [string, string, string][] = [['r', 'Rast', 'ruler'], ['m', 'Míľniky', 'g_ui_milniky']];
-  if (showSolids()) opts.push(['p', 'Príkrmy', 'spoon']);
+  if (showSolids()) opts.push(['p', stage() === 'toddler' ? 'Jedlo' : 'Príkrmy', 'spoon']);
   if (showTeeth()) opts.push(['z', 'Zuby', 'g_zubok']);
   const ok = opts.some(o => o[0] === S.dview);
   return viewSw('data-dv', opts, ok ? S.dview : 'r', 4);

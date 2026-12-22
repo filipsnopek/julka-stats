@@ -1,4 +1,6 @@
-import { dayRows, foodItems } from './foods.js';
+import { dayRows, foodIc, foodItems, yesterdayOffer } from './foods.js';
+import { toast } from './toast.js';
+import { getStageMode, stage, TSLOTS } from './stage.js';
 import { healthReminder } from './health.js';
 import { histSw } from './stats.js';
 import { animateBottle } from './anim.js';
@@ -97,6 +99,22 @@ export function dayStrip(t: DayGroup): string {
   const dots=t.items.filter(e=>e.type==='k'||e.type==='s').map(e=>`<i class="sd ${e.type==='k'?'f':'p'}" style="left:${pos(e.t).toFixed(1)}%">${ic(e.type==='k'?'bottle':'poop')}</i>`).join('');
   return`<div class="strip" aria-label="Dnešný deň"><div class="sbar">${[3,6,9,12,15,18,21].map(h=>`<u class="stk" style="left:${h/24*100}%"></u>`).join('')}<span class="sfill" style="width:${np.toFixed(1)}%"></span>${dots}</div>
     <div class="sax">${[0,3,6,9,12,15,18,21,24].map(h=>`<span style="left:${h/24*100}%">${h}</span>`).join('')}</div></div>`}
+/** Jedlá cez deň: názov, čas „od“ (pre ＋), hranica do ktorej patrí (HH:MM). */
+const TSLOT_IC = ['g_ui_ranajky', 'g_ui_desiata', 'g_ui_obed', 'g_ui_olovrant', 'g_ui_vecera'];
+/** Karta Jedlo dnes pre batoľa (od 12 mesiacov): jedlá podľa denných jedál + malý riadok s mliekom. */
+function toddlerCard(tk: string, t: DayGroup): string {
+  const fs = S.foods.filter(f => f.d === tk);
+  const btns = TSLOTS.map(([n, rng, def, to], i) => {
+    const from = i ? TSLOTS[i - 1][3] : '00:00';
+    const c = fs.filter(f => f.t && f.t >= from && f.t < to).length;
+    return `<button type="button" class="tdq${c ? ' on' : ''}" data-addf="${def}" aria-label="Pridať jedlo – ${n}${c ? ', už zapísané ' + c + '×' : ''}">${ic(TSLOT_IC[i])}<b>${n}</b><span>${c ? '✓' + (c > 1 ? ' ' + c + '×' : '') : '＋'}</span></button>`;
+  }).join('');
+  const o = yesterdayOffer();
+  const offer = o ? `<button type="button" class="tdy" data-copyf="${o.slot}"><span aria-hidden="true">↻</span><span><b>${o.name} ako včera</b><small>${esc(o.names.join(', '))}</small></span></button>` : '';
+  const lf = lastOf(all(), 'k');
+  const milk = `<div class="tdm">${ic('g_ui_flasapolovica')}<span>Mlieko dnes <b>${t.ml} ml</b> · ${t.feeds.length}×${lf ? ` · posledné <b>${lf.t.slice(11)}</b>` : ''}</span></div>`;
+  return `<div class="card tdl"><div class="tdh"><b>Pridať jedlo</b><span>dnes ${fs.length} ${fs.length === 1 ? 'jedlo' : fs.length >= 2 && fs.length <= 4 ? 'jedlá' : 'jedál'}</span></div><div class="tdqs">${btns}</div>${offer}${milk}</div>`;
+}
 export function renderToday(): void {
   const list=all(),g=groupByDay(list),tk=todayKey();
   const t: DayGroup=g.get(tk)||{key:tk,feeds:[],poops:[],ml:0,items:[]};
@@ -127,8 +145,10 @@ export function renderToday(): void {
   const nt=nowTime(),ySoFar=yg?sum(yg.feeds.filter(f=>f.t.slice(11)<=nt),f=>f.ml||0):0,dY=t.ml-ySoFar;
   const cmp=yg&&yg.ml>0?`<span class="h2y">včera <b>${ySoFar} ml</b> <span class="${dY>=0?'up':'down'}">${dY>=0?'+':'−'}${Math.abs(dY)}</span></span>`:'';
   const ref=yg&&yg.ml>0?yg.ml:700;
+  const toddler = stage() === 'toddler';
+  if (toddler && getStageMode() === 'auto' && S.loaded && !store('tdSeen')) { store('tdSeen', '1'); setTimeout(() => toast('Od 12 mesiacov ukazuje Dnes jedlá počas dňa. Zobrazenie zmeníš v Nastaveniach.'), 600); }
   $('p-today').innerHTML=`
-    <div class="card hero h2${stCls}">
+    ${toddler ? toddlerCard(tk, t) : `<div class="card hero h2${stCls}">
       <div class="h2top"><span class="h2st"><i></i>${stLab}</span><button type="button" class="h2tg" data-hmore aria-expanded="${store('heroMore')==='1'}">Podrobnosti <span class="chev">▾</span></button></div>
       <div class="hero-flex"><div class="hbot${late?' late':''}">${botHtml}</div><div class="hero-txt">${big}</div></div>
       ${barHtml}<div class="h2tick"><span class="h2lt">${lastT}</span>${nextLine}</div>
@@ -138,11 +158,11 @@ export function renderToday(): void {
         <div class="hds">${detLast}<div class="hd"><small>Obvyklý odstup</small><b>${Math.floor(iv/60)} h ${pad(Math.round(iv%60))} min</b></div></div>
         ${dayStrip(t)}
       </div></div>
-    </div>
+    </div>`}
     ${healthReminder()}
     ${supBar(t.items)}
     <h2>Dnešné záznamy</h2>
-    <div class="card">${t.items.length||foodItems(tk).length?`<ul class="list">${dayRows(tk,t.items,rowHtml)}</ul>`:`<div class="empty"><span class="big">${ic('teddy')}</span>Dnes zatiaľ nič nezapísané.<br><small>Prvé kŕmenie pridáš tlačidlom hore.</small></div>`}</div>`;
+    <div class="card">${t.items.length||foodItems(tk).length?`<ul class="list">${dayRows(tk,t.items,rowHtml)}</ul>`:`<div class="empty"><span class="big">${ic('teddy')}</span>Dnes zatiaľ nič nezapísané.<br><small>${toddler?'Jedlo pridáš tlačidlami hore, mlieko tlačidlom ＋.':'Prvé kŕmenie pridáš tlačidlom hore.'}</small></div>`}</div>`;
   animateBottle(t.ml,pct);
 }
 

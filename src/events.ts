@@ -4,13 +4,13 @@ import { clearTip, deleteG, gDlg, growthRows, openG, renderGrowth, saveG, select
 import { ic } from './icons.js';
 import { initSupMgr } from './supmgr.js';
 import { initSettings, openSettings } from './settings.js';
-import { initFoods, openFood, saveFood } from './foods.js';
+import { copyYesterday, initFoods, openFood, saveFood } from './foods.js';
 import { initHealth, openHealth, openTooth, saveHealth, saveTooth } from './health.js';
-import { M_CATS, showCat, M_ICONS, M_ICON_NAME, M_SUG, deleteM, mDlg, openM, pickIcon, renderMs, saveM } from './milestones.js';
+import { M_CATS, showCat, M_ICONS, M_ICON_NAME, deleteM, mDlg, openM, pickIcon, renderMs, saveM } from './milestones.js';
 import { closeFab, render, tickAgo } from './render.js';
 import { S } from './state.js';
 import type { Tab } from './state.js';
-import { drawCharts, drawStatsCharts, renderStats } from './stats.js';
+import { drawCharts, drawStatsCharts, renderStats, setSv } from './stats.js';
 import { refresh } from './sync.js';
 import { runToastAction } from './toast.js';
 import { all, lastOf, renderHist } from './today.js';
@@ -30,7 +30,7 @@ document.addEventListener('click', ev => {
 document.addEventListener('keydown', ev => { if (ev.key === 'Escape') closeFab(); });
 
 document.addEventListener('click', ev => {
-  const t = targetEl(ev)?.closest<HTMLElement>('[data-tab],[data-add],[data-edit],[data-day],[data-addg],[data-editg],[data-addm],[data-editm],[data-gv],[data-sv],[data-dv],[data-gohv],[data-hs],[data-addf],[data-editf],[data-tooth],[data-addh],[data-edith],[data-keyh],[data-sup],[data-setsup],[data-msall],[data-hmore],#toastAct,#more');
+  const t = targetEl(ev)?.closest<HTMLElement>('[data-tab],[data-add],[data-edit],[data-day],[data-addg],[data-editg],[data-addm],[data-editm],[data-gv],[data-sv],[data-dv],[data-gohv],[data-hs],[data-addf],[data-editf],[data-copyf],[data-tooth],[data-addh],[data-edith],[data-keyh],[data-sup],[data-setsup],[data-msall],[data-hmore],#toastAct,#more');
   if (!t) return;
   if (t.id === 'toastAct') { runToastAction(); return; }
   if (t.dataset.hmore !== undefined) { ev.preventDefault(); const m = t.closest('.hero')?.querySelector<HTMLElement>('.h2more'); if (m) { const closed = m.classList.toggle('closed'); m.toggleAttribute('inert', closed); t.setAttribute('aria-expanded', String(!closed)); store('heroMore', closed ? '0' : '1'); } return; }
@@ -45,11 +45,12 @@ document.addEventListener('click', ev => {
     openForm({ id: e.id, type: e.type, ml: e.ml, sup: e.sup, date: e.t.slice(0, 10), time: e.t.slice(11), note: e.note });
   }
   else if (t.dataset.gv) { markFresh(); S.gview = t.dataset.gv as 'w' | 'l'; S.gsel = null; renderGrowth(); }
-  else if (t.dataset.sv) { markFresh(); S.sview = t.dataset.sv as 'k' | 's' | 'd'; renderStats(); }
+  else if (t.dataset.sv) { markFresh(); setSv(t.dataset.sv as 'k' | 's' | 'd' | 'j'); renderStats(); }
   else if (t.dataset.gohv) { markFresh(); if (t.dataset.gohv === 'p') { S.tab = 'dev'; S.dview = 'p'; } else S.tab = 'health'; render(); window.scrollTo(0, 0); }
   else if (t.dataset.dv) { markFresh(); S.dview = t.dataset.dv as 'r' | 'm' | 'p' | 'z'; render(); }
   else if (t.dataset.hs) { markFresh(); S.hsview = t.dataset.hs as 'l' | 's'; render(); }
-  else if (t.dataset.addf !== undefined) { openFood({ d: todayKey() }); }
+  else if (t.dataset.copyf !== undefined) { void copyYesterday(+t.dataset.copyf); }
+  else if (t.dataset.addf !== undefined) { openFood(t.dataset.addf ? { d: todayKey(), t: t.dataset.addf } : { d: todayKey() }); }
   else if (t.dataset.editf) { const f = S.foods.find(x => x.id === t.dataset.editf); if (f) openFood(f); }
   else if (t.dataset.tooth) { openTooth(t.dataset.tooth); }
   else if (t.dataset.keyh) { openHealth({ key: t.dataset.keyh, t: t.dataset.keyh.startsWith('p') ? 'p' : 'v' }); }
@@ -120,7 +121,6 @@ $('mIcons').innerHTML = M_ICONS.map(k => `<button type="button" role="radio" ari
 $('mCats').innerHTML = M_CATS.map(c => `<button type="button" role="tab" aria-selected="false" data-c="${c[0]}">${c[0]}</button>`).join('');
 $('mCats').addEventListener('click', ev => { const b = targetEl(ev)?.closest<HTMLButtonElement>('button'); if (b) showCat(b.dataset.c!); });
 $('mIcons').addEventListener('click', ev => { const b = targetEl(ev)?.closest<HTMLButtonElement>('button'); if (b) pickIcon(b.dataset.ic!); });
-$('mSug').innerHTML = M_SUG.map(([t, k]) => `<button type="button" data-t="${t}" data-k="${k}">${ic(k)}${t}</button>`).join('');
 $('mSug').addEventListener('click', ev => {
   const b = targetEl(ev)?.closest<HTMLButtonElement>('button');
   if (b) { $<HTMLInputElement>('mT').value = b.dataset.t!; pickIcon(b.dataset.k!); }

@@ -2,6 +2,7 @@ import { countUp, growBars, isFresh } from './anim.js';
 import { ageText, renderGrowth } from './growth.js';
 import { renderDev, renderHealth, showSolids } from './health.js';
 import { renderMs } from './milestones.js';
+import { stage } from './stage.js';
 import { S } from './state.js';
 import { fmtGap, renderStats } from './stats.js';
 import { renderHist, renderToday } from './today.js';
@@ -20,7 +21,7 @@ export function render(keepScroll?: boolean): void {
   {const nm=S.growth.settings?.name,h1=document.querySelector('header h1');if(h1)h1.textContent=nm||'Bábätko';document.title=nm||'Bábätko';if(nm)store('babyName',nm)}
   {const b=S.growth.settings?.birth,el=$('hage'),t=b?ageText(b,todayKey()):'';el.hidden=!t;el.textContent=t}
   const pid=paneId();
-  $('fab').hidden=S.tab!=='today';$('fabFood').hidden=!showSolids();if(S.tab!=='today')closeFab();
+  $('fab').hidden=S.tab!=='today';$('fabFood').hidden=!showSolids();$('fabFoodT').textContent=stage()==='toddler'?'Jedlo':'Príkrm';if(S.tab!=='today')closeFab();
   for(const t of['today','hist','growth','ms','stats','dev','health'])$('p-'+t).hidden=pid!==t;
   for(const t of['today','hist','dev','health'])$('t-'+t).setAttribute('aria-selected',String(S.tab===t));
   if(pid==='today')renderToday();else if(pid==='hist')renderHist();else if(pid==='stats')renderStats();else if(pid==='growth')renderGrowth();else if(pid==='ms')renderMs();else if(pid==='dev')renderDev();else renderHealth();

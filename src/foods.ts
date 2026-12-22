@@ -2,6 +2,7 @@ import { syncDates } from './datefield.js';
 import { shortDate } from './growth.js';
 import { ic } from './icons.js';
 import { render } from './render.js';
+import { stage, slotName, TSLOTS } from './stage.js';
 import { S } from './state.js';
 import { applyState, mutate, refresh } from './sync.js';
 import { toast } from './toast.js';
@@ -64,12 +65,30 @@ function algCard(): string {
     </p><p class="fine" style="margin:0 14px 12px">Odporúčanie: nové potraviny zavádzať po jednej s odstupom 2 – 3 dní. O zaradení alergénov sa poraď s pediatrom.</p></div>`;
 }
 
+const BAD_N: Record<string, string> = { tummy: 'bruško', rash: 'vyrážka' };
+/** „2× bruško, 1× vyrážka“ z reakčných záznamov. */
+function reactSummary(list: Food[]): string {
+  return (['tummy', 'rash'] as const).map(k => [k, list.filter(f => f.r === k).length] as const).filter(x => x[1]).map(x => `${x[1]}× ${BAD_N[x[0]]}`).join(', ');
+}
+/** Karta Reakcie: potraviny s bruškom alebo vyrážkou; opakované reakcie sú zvýraznené. */
+function reactCard(): string {
+  const m = new Map<string, { n: string; l: Food[] }>();
+  S.foods.filter(f => f.r === 'tummy' || f.r === 'rash').forEach(f => { const k = norm(f.name), e = m.get(k) || { n: f.name, l: [] }; e.l.push(f); m.set(k, e); });
+  if (!m.size) return '';
+  const rows = [...m.values()].sort((a, b) => b.l.length - a.l.length || (a.n < b.n ? -1 : 1)).map(e => {
+    const rep = e.l.length > 1, last = e.l.map(f => f.d).sort().slice(-1)[0];
+    return `<li><div class="row"><span class="ico o" style="background:var(--feed-soft)">${ic(foodIc(e.n))}</span><span class="rmain"><b>${esc(e.n)}</b><small>${reactSummary(e.l)} · naposledy ${shortDate(last)}</small></span>${rep ? '<span class="pill fr warn">Opakuje sa</span>' : ''}</div></li>`;
+  }).join('');
+  return `<h2>Reakcie</h2><div class="card"><ul class="list">${rows}</ul></div>`;
+}
 /** Upozornenie v dialógu, keď sa pridáva nový alergén alebo ďalšia nová potravina krátko po predošlej. */
 function paintHint(): void {
   const box = $('fHint'), name = $<HTMLInputElement>('fN').value.trim();
   if (!name || S.fedit) { box.hidden = true; return; }
   const key = norm(name), msgs: string[] = [];
   const known = S.foods.some(f => norm(f.name) === key);
+  const bad = S.foods.filter(f => norm(f.name) === key && (f.r === 'tummy' || f.r === 'rash'));
+  if (bad.length) msgs.push(`⚠ Pri tejto potravine už bola reakcia: ${reactSummary(bad)}.`);
   if (!known) {
     const al = algOf(name);
     al.forEach(k => {
@@ -85,9 +104,9 @@ function paintHint(): void {
 /** Riadky príkrmov z daného dňa: t = čas (prázdny, ak ho záznam nemá). */
 export function foodItems(day: string): { t: string; html: string }[] {
   return S.foods.filter(f => f.d === day).map(f => {
-    const r = REACT[f.r] || REACT.ok, meta = [f.t || '', esc(f.who || ''), esc(f.note)].filter(Boolean).join(' · ');
+    const r = REACT[f.r] || REACT.ok, meta = [f.t || '', esc(f.who || '')].filter(Boolean).join(' · ');
     return { t: f.t || '', html: `<li><button type="button" class="row${String(f.id).startsWith('tmp') ? ' pending' : ''}" data-editf="${esc(f.id)}"><span class="ico o" style="background:var(--feed-soft)">${ic(foodIc(f.name))}</span>
-      <span class="rmain"><b>${esc(f.name)}</b><small>príkrm${meta ? ' · ' + meta : ''}</small></span><span class="pill fr ${r.cls}">${r.n}</span></button></li>` };
+      <span class="rmain"><b>${esc(f.name)}</b><small>${stage() === 'toddler' ? (slotName(f.t || '') || 'jedlo') : 'príkrm'}${meta ? ' · ' + meta : ''}</small>${f.note ? `<small class="fnote">${esc(f.note)}</small>` : ''}</span><span class="pill fr ${r.cls}">${r.n}</span></button></li>` };
   });
 }
 
@@ -110,13 +129,15 @@ export function statsP(): string {
       <span class="rmain"><b>${esc(f.name)}</b><small>${shortDate(f.d)}${f.t ? ' · ' + f.t : ''}${f.note ? ' · ' + esc(f.note) : ''}</small></span>
       <span class="pill fr ${r.cls}">${r.n}</span></button></li>`;
   }).join('');
-  return `<h2 style="margin-top:12px">Príkrmy</h2>
+  const td = stage() === 'toddler';
+  return `<h2 style="margin-top:12px">${td ? 'Jedlo' : 'Príkrmy'}</h2>
     <button type="button" class="btn primary block" data-addf>＋ Nová potravina</button>
     <div class="grid5" style="margin-top:12px;grid-template-columns:1fr 1fr"><div class="card stat"><small>Vyskúšané</small><b>${names.size}</b><span>${names.size === 1 ? 'potravina' : names.size >= 2 && names.size <= 4 ? 'potraviny' : 'potravín'}</span></div>
     <div class="card stat"><small>S reakciou</small><b>${bad}</b><span>bruško alebo vyrážka</span></div></div>
     ${algCard()}
+    ${reactCard()}
     ${list.length ? `<h2>Vyskúšané potraviny</h2><div class="card"><ul class="list">${rows}</ul></div>`
-      : '<p class="sub" style="margin:14px 4px">Zatiaľ nič. Príkrmy sa zvyčajne začínajú okolo 6. mesiaca. Zapíš sem každú novú potravinu a ako ju dieťatko prijalo.</p>'}`;
+      : (td ? '<p class="sub" style="margin:14px 4px">Zatiaľ nič. Zapíš sem každú novú potravinu a ako ju dieťatko prijalo.</p>' : '<p class="sub" style="margin:14px 4px">Zatiaľ nič. Príkrmy sa zvyčajne začínajú okolo 6. mesiaca. Zapíš sem každú novú potravinu a ako ju dieťatko prijalo.</p>')}`;
 }
 
 function paintReact(): void {
@@ -202,4 +223,33 @@ export function initFoods(): void {
     const b = (ev.target as HTMLElement).closest<HTMLButtonElement>('button[data-n]');
     if (b) { $<HTMLInputElement>('fN').value = b.dataset.n!; paintSug(); paintHint(); }
   });
+}
+
+/** Návrh „ako včera“: najbližšie jedlo dňa (do aktuálneho času), ktoré dnes ešte nie je zapísané a včera bolo. */
+export function yesterdayOffer(): { slot: number; name: string; names: string[] } | null {
+  const tk = todayKey(), y = new Date(); y.setDate(y.getDate() - 1);
+  const yk = y.getFullYear() + '-' + String(y.getMonth() + 1).padStart(2, '0') + '-' + String(y.getDate()).padStart(2, '0');
+  const nt = nowTime(); let cur = TSLOTS.findIndex(s => nt < s[3]); if (cur < 0) cur = TSLOTS.length - 1;
+  const inSlot = (f: Food, i: number): boolean => !!f.t && f.t >= (i ? TSLOTS[i - 1][3] : '00:00') && f.t < TSLOTS[i][3];
+  for (let i = cur; i >= 0; i--) {
+    if (S.foods.some(f => f.d === tk && inSlot(f, i))) continue;
+    const ys = S.foods.filter(f => f.d === yk && inSlot(f, i));
+    if (ys.length) return { slot: i, name: TSLOTS[i][0], names: ys.map(f => f.name) };
+  }
+  return null;
+}
+export async function copyYesterday(slot: number): Promise<void> {
+  const o = yesterdayOffer(); if (!o || o.slot !== slot) return;
+  const tk = todayKey(), y = new Date(); y.setDate(y.getDate() - 1);
+  const yk = y.getFullYear() + '-' + String(y.getMonth() + 1).padStart(2, '0') + '-' + String(y.getDate()).padStart(2, '0');
+  const lo = slot ? TSLOTS[slot - 1][3] : '00:00', hi = TSLOTS[slot][3], nt = nowTime();
+  const src = S.foods.filter(f => f.d === yk && f.t && f.t >= lo && f.t < hi).sort((a, b) => ((a.t || '') < (b.t || '') ? -1 : 1));
+  for (const s of src) {
+    const f: FoodInput = { d: tk, t: (s.t || '') > nt ? nt : (s.t || ''), name: s.name, r: 'ok', note: '', who: S.who };
+    const tmp: Food = Object.assign({ id: 'tmpf' + (++S.tmpN) }, f) as Food;
+    S.foods = [...S.foods, tmp]; render();
+    const st = await mutate('addFood', Object.assign({ id: uid() }, f), () => { S.foods = S.foods.filter(x => x !== tmp); render(); });
+    if (st) { applyState(st); render(); }
+  }
+  toast(o.name + ' ako včera zapísané');
 }
