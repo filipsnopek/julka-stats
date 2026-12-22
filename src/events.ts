@@ -9,6 +9,7 @@ import { initHealth, openHealth, openTooth, saveHealth, saveTooth } from './heal
 import { M_CATS, showCat, M_ICONS, M_ICON_NAME, deleteM, mDlg, openM, pickIcon, renderMs, saveM } from './milestones.js';
 import { closeFab, render, tickAgo } from './render.js';
 import { S } from './state.js';
+import { dismissStageNotice } from './stage.js';
 import type { Tab } from './state.js';
 import { drawCharts, drawStatsCharts, renderStats, setSv } from './stats.js';
 import { refresh } from './sync.js';
@@ -30,9 +31,11 @@ document.addEventListener('click', ev => {
 document.addEventListener('keydown', ev => { if (ev.key === 'Escape') closeFab(); });
 
 document.addEventListener('click', ev => {
-  const t = targetEl(ev)?.closest<HTMLElement>('[data-tab],[data-add],[data-edit],[data-day],[data-addg],[data-editg],[data-addm],[data-editm],[data-gv],[data-sv],[data-dv],[data-gohv],[data-hs],[data-addf],[data-editf],[data-copyf],[data-tooth],[data-addh],[data-edith],[data-keyh],[data-sup],[data-setsup],[data-msall],[data-hmore],#toastAct,#more');
+  const t = targetEl(ev)?.closest<HTMLElement>('[data-tab],[data-add],[data-edit],[data-day],[data-addg],[data-editg],[data-addm],[data-editm],[data-gv],[data-sv],[data-dv],[data-gohv],[data-hs],[data-addf],[data-editf],[data-copyf],[data-tooth],[data-addh],[data-edith],[data-keyh],[data-sup],[data-setsup],[data-msall],[data-hmore],[data-stset],[data-stok],#toastAct,#more');
   if (!t) return;
   if (t.id === 'toastAct') { runToastAction(); return; }
+  if (t.dataset.stok !== undefined) { dismissStageNotice(); render(); return; }
+  if (t.dataset.stset !== undefined) { dismissStageNotice(); render(); openSettings(); return; }
   if (t.dataset.hmore !== undefined) { ev.preventDefault(); const m = t.closest('.hero')?.querySelector<HTMLElement>('.h2more'); if (m) { const closed = m.classList.toggle('closed'); m.toggleAttribute('inert', closed); t.setAttribute('aria-expanded', String(!closed)); store('heroMore', closed ? '0' : '1'); } return; }
   if (t.dataset.msall) { S.msAll = !S.msAll; renderMs(); }
   else if (t.dataset.setsup !== undefined) { openSettings(); document.querySelectorAll('#setSheet details.setsec').forEach(d => { (d as HTMLDetailsElement).open = d.id === 'setSupSec'; }); $('setSupSec').scrollIntoView({ block: 'nearest' }); }

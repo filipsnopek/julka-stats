@@ -1,6 +1,6 @@
 import { dayRows, foodIc, foodItems, yesterdayOffer } from './foods.js';
 import { toast } from './toast.js';
-import { getStageMode, stage, TSLOTS } from './stage.js';
+import { stage, stageNotice, TSLOTS } from './stage.js';
 import { healthReminder } from './health.js';
 import { histSw } from './stats.js';
 import { animateBottle } from './anim.js';
@@ -146,8 +146,8 @@ export function renderToday(): void {
   const cmp=yg&&yg.ml>0?`<span class="h2y">včera <b>${ySoFar} ml</b> <span class="${dY>=0?'up':'down'}">${dY>=0?'+':'−'}${Math.abs(dY)}</span></span>`:'';
   const ref=yg&&yg.ml>0?yg.ml:700;
   const toddler = stage() === 'toddler';
-  if (toddler && getStageMode() === 'auto' && S.loaded && !store('tdSeen')) { store('tdSeen', '1'); setTimeout(() => toast('Od 12 mesiacov ukazuje Dnes jedlá počas dňa. Zobrazenie zmeníš v Nastaveniach.'), 600); }
   $('p-today').innerHTML=`
+    ${stageNotice()}
     ${toddler ? toddlerCard(tk, t) : `<div class="card hero h2${stCls}">
       <div class="h2top"><span class="h2st"><i></i>${stLab}</span><button type="button" class="h2tg" data-hmore aria-expanded="${store('heroMore')==='1'}">Podrobnosti <span class="chev">▾</span></button></div>
       <div class="hero-flex"><div class="hbot${late?' late':''}">${botHtml}</div><div class="hero-txt">${big}</div></div>

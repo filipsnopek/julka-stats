@@ -16,7 +16,11 @@ export function sum(a:number[]):number;
 export function sum<T>(a:T[],f:(x:T)=>number):number;
 export function sum(a:any[],f?:(x:any)=>number):number{return a.reduce((s:number,x:any)=>s+(f?f(x):x),0)}
 /** Čítanie/zápis do localStorage (store('k') číta, store('k','v') zapíše); bez úložiska vráti null. */
-export function store(k:string,v?:string):string|null{try{if(v===undefined)return localStorage.getItem(k);localStorage.setItem(k,v)}catch{return null}return null}
+const mem:Record<string,string>=((window as unknown as {__mem?:Record<string,string>}).__mem||={});
+/** localStorage; ak nie je dostupný (súkromný režim, vložené okno), drží hodnoty aspoň v pamäti stránky. */
+export function store(k:string,v?:string):string|null{
+  if(v===undefined){try{const r=localStorage.getItem(k);if(r!==null)return r}catch{}return mem[k]??null}
+  mem[k]=v;try{localStorage.setItem(k,v)}catch{}return null}
 export function dayLabel(key:string):{big:string;small:string}{
   const d=new Date(+key.slice(0,4),+key.slice(5,7)-1,+key.slice(8,10));
   const t=new Date();const y=new Date(t.getFullYear(),t.getMonth(),t.getDate()-1);
