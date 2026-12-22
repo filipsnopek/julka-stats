@@ -103,6 +103,7 @@ function paintHint(): void {
 
 /** Riadky príkrmov z daného dňa: t = čas (prázdny, ak ho záznam nemá). */
 export function foodItems(day: string): { t: string; html: string }[] {
+  if (stage() === 'baby') return [];
   return S.foods.filter(f => f.d === day).map(f => {
     const r = REACT[f.r] || REACT.ok, meta = [f.t || '', esc(f.who || '')].filter(Boolean).join(' · ');
     return { t: f.t || '', html: `<li><button type="button" class="row${String(f.id).startsWith('tmp') ? ' pending' : ''}" data-editf="${esc(f.id)}"><span class="ico o" style="background:var(--feed-soft)">${ic(foodIc(f.name))}</span>

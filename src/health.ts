@@ -212,7 +212,7 @@ export function initHealth(): void {
   $('hDel').onclick = () => { void deleteHealthDlg(); };
 }
 
-export const showSolids = (): boolean => stage() !== 'baby' || S.foods.length > 0;
+export const showSolids = (): boolean => stage() !== 'baby';
 export const showTeeth = (): boolean => showSolids() || S.teeth.length > 0;
 
 /** Pripomienka na Dnes: najbližšie očkovania a prehliadky (teraz, do 7 dní vopred alebo po termíne). */
