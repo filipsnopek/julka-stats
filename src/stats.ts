@@ -6,6 +6,7 @@ import { foodIc } from './foods.js';
 import { ic } from './icons.js';
 import type { DayGroup, Entry } from './types.js';
 import { all, groupByDay, lastOf } from './today.js';
+import { stepBtns, syncDates } from './datefield.js';
 import { $, MONTHS, dayKey, esc, pad, parseT, store, sum, todayKey } from './util.js';
 
 /* grafy */
@@ -58,7 +59,7 @@ export function weekCard(list: Entry[]): string {
     <div class="card stat"><small>Kŕmení za deň</small><b>${String(w.cnt).replace('.',',')}</b><span>priemer</span></div>
     <div class="card stat"><small>Spolu za týždeň</small><b>${w.tot.toLocaleString('sk-SK')} ml</b><span>${w.n} ${w.n===1?'deň':w.n<5?'dni':'dní'} bez dneška</span></div></div>`;
 }
-export function monthSelHtml(months: string[]): string {return`<select id="monthSel" aria-label="Mesiac">${months.map(m=>`<option value="${m}"${m===S.month?' selected':''}>${MONTHS[+m.slice(5)-1]} ${m.slice(0,4)}</option>`).join('')}</select>`}
+export function monthSelHtml(months: string[]): string {return`<div class="stp"><select id="monthSel" aria-label="Mesiac">${months.map(m=>`<option value="${m}"${m===S.month?' selected':''}>${MONTHS[+m.slice(5)-1]} ${m.slice(0,4)}</option>`).join('')}</select>${stepBtns()}</div>`}
 export function daysCount(ym: string): number { // koľko dní mesiaca už „bežalo“ (od prvého záznamu po dnes / koniec mesiaca)
   const [y,m]=ym.split('-').map(Number),dim=new Date(y,m,0).getDate(),tk=todayKey();
   const first=all().filter(e=>e.t.startsWith(ym)).map(e=>+e.t.slice(8,10)).sort((a,b)=>a-b)[0]||1;
@@ -250,7 +251,7 @@ function milkStats(list: Entry[], months: string[]): string {
     <div class="card" style="margin-top:10px"><div class="ctabs" role="group" aria-label="Graf">${tabs}</div>
       <div${hid('p')}><p class="ctp">Čiarkovaná čiara je denný priemer.</p><div id="ch1"></div></div>
       <div${hid('k')}><div id="ch2"></div></div>
-      <div${hid('d')}><div class="f" style="margin:6px 4px 8px"><input type="date" id="chDay" value="${S.chartDay}" aria-label="Deň pre graf dávok"></div><div id="ch3"></div></div></div>
+      <div${hid('d')}><p class="ctp"><b>Dávky za deň</b></p><div class="f stp" style="margin:6px 4px 8px"><span class="dwrap"><input type="date" id="chDay" value="${S.chartDay}" max="${todayKey()}" aria-label="Deň pre graf dávok"><span class="dfmt" aria-hidden="true"></span></span>${stepBtns()}</div><div id="ch3"></div></div></div>
     <div class="card slist" style="margin-top:10px">${row('Počet kŕmení',String(st.feeds),'g_ui_ig_flasa')}${row('Priemerná dávka',st.avgDose+' ml','g_ui_ig_kvapka')}${row('Najdlhšia pauza',g.longest?fmtGap(g.longest.m):'–','g_ui_ig_mesiac',g.longest?pauseAt(g.longest):'')}${row('Najväčšia dávka',rec.dose?rec.dose.ml+' ml':'–','g_ui_ig_trofej',rec.dose?relDay(rec.dose.t.slice(0,10))+' o '+rec.dose.t.slice(11):'')}${rec.day?row('Najsilnejší deň',rec.day.ml+' ml','g_ui_ig_kalendar',relDay(rec.day.k)):''}${peakRow(list,'k')}</div>`;
 }
 export function renderStats(): void {
@@ -264,6 +265,7 @@ export function renderStats(): void {
   else body=milkStats(list,months);
   $('p-stats').innerHTML=histSw()+sw+body;
   drawStatsCharts();
+  syncDates();
 }
 export function drawCharts(): void {
   const c1=$('ch1');if(!c1)return;

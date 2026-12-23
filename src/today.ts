@@ -181,7 +181,7 @@ export function renderHist(): void {
   $('p-hist').innerHTML=histSw()+`
     <div class="toolbar" style="justify-content:space-between;margin-bottom:2px">
       <h2 style="margin:6px 2px">História</h2>
-      <button class="btn primary sm" data-add="k" data-any="1">＋ Pridať záznam</button>
+      
     </div>
     ${shown.length?shown.map(k=>{
       const d=g.get(k)!,lb=dayLabel(k),open=S.open.has(k);

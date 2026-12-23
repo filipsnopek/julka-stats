@@ -16,7 +16,7 @@ export function setType(t: EntryType): void {
   S.formType=t;
   const sl=$('supBox').querySelector('.lab,label,span');if(sl)sl.textContent=t==='o'?'Doplnok':'Pridané do kŕmenia';
   if(t!=='o')$<HTMLInputElement>(t==='s'?'ty-s':'ty-k').checked=true;
-  $('form').querySelector<HTMLElement>('.seg')!.hidden=t==='o';
+  $('form').querySelector<HTMLElement>('.seg')!.hidden=true; // typ určuje tlačidlo +, prepínač netreba
   $('mlBox').hidden=t!=='k';$('supBox').hidden=t==='s';
 }
 export function setMl(v: number|string|null): void {
@@ -32,7 +32,7 @@ export interface FormInit { id?: string|null; type: EntryType; ml?: number|null;
 
 export function openForm(init: FormInit): void {
   S.editing=init.id||null;
-  $('dlgTitle').textContent=init.id?(init.type==='o'?'Upraviť doplnok':'Upraviť záznam'):'Nový záznam';
+  $('dlgTitle').textContent=init.id?(init.type==='o'?'Upraviť doplnok':'Upraviť záznam'):init.type==='k'?'Nové kŕmenie':init.type==='s'?'Nová stolica':'Nový záznam';
   setType(init.type);
   const lf=lastOf(all(),'k');
   setMl(init.type==='k'||init.ml?(init.ml!=null?init.ml:(lf&&lf.ml)||80):'');

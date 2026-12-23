@@ -1,4 +1,5 @@
 import { growBars, markFresh } from './anim.js';
+import { stepField } from './datefield.js';
 import { askSup, deleteCurrent, dlg, logSup, openAdd, openForm, saveForm, setMl, setType } from './form.js';
 import { clearTip, deleteG, gDlg, growthRows, openG, renderGrowth, saveG, selectPoint } from './growth.js';
 import { ic } from './icons.js';
@@ -24,6 +25,8 @@ import { askName, showWho } from './who.js';
 const targetEl = (ev: Event): Element | null => (ev.target instanceof Element ? ev.target : null);
 
 document.addEventListener('click', ev => {
+  const sb = targetEl(ev)?.closest<HTMLElement>('[data-step]');
+  if (sb) { ev.preventDefault(); stepField(sb); return; }
   const fb = targetEl(ev)?.closest('[data-fab]');
   if (fb) { const f = $('fab'), open = !f.classList.contains('open'); f.classList.toggle('open', open); fb.setAttribute('aria-expanded', String(open)); return; }
   closeFab();

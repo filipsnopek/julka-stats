@@ -130,6 +130,7 @@ h2{font-size:13px;text-transform:uppercase;letter-spacing:.07em;color:var(--mute
 select,input[type=date],input[type=time],input[type=number],input[type=text],textarea{
   border:1px solid var(--line);background:var(--card);border-radius:12px;padding:10px 12px;min-height:46px;width:100%}
 .dwrap{position:relative;display:block}
+.stp{display:flex;align-items:center;gap:6px}.stp>.dwrap,.stp>select,.stp>input{flex:1;min-width:0}.sbtn{flex:none;width:42px;height:46px;border:1px solid var(--line);background:var(--card);border-radius:12px;font-size:24px;line-height:1;padding:0 0 3px;cursor:pointer;color:var(--ink);font-weight:700}.sbtn:disabled{opacity:.3;cursor:default}.sbtn:active:not(:disabled){transform:scale(.94)}
 .dwrap input[type=date]{color:transparent}
 .dwrap input[type=date]::-webkit-datetime-edit{color:transparent}
 .dfmt{position:absolute;left:13px;top:0;bottom:0;display:flex;align-items:center;pointer-events:none;color:var(--ink)}
@@ -168,7 +169,7 @@ dialog::backdrop{background:rgba(10,8,5,.5)}
 .seg input:focus-visible+label{outline:3px solid var(--feed)}
 .f{margin-bottom:12px}
 .f>label,.f>.lab{display:block;font-size:13px;color:var(--muted);margin:0 2px 5px;font-weight:600}
-.two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}.two:has(.stp){grid-template-columns:minmax(0,1.9fr) minmax(0,1fr)}.two .sbtn{width:34px}.two .stp{gap:4px}.two input[type=time]{padding-left:8px;padding-right:6px}
 .chips{display:grid;grid-template-columns:repeat(6,1fr);gap:6px;margin-bottom:8px}
 .chips button{border:1px solid var(--line);background:var(--bg);border-radius:12px;padding:11px 0;font-weight:650;font-size:15.5px;min-height:46px;min-width:0}
 .chips button[aria-pressed=true]{background:var(--feed);border-color:var(--feed);color:#fff}
@@ -822,7 +823,7 @@ header #who{padding:3px;min-height:36px}header .chip.gear{width:38px;height:38px
     <div class="sups" id="sups"></div>
   </div>
   <div class="two f">
-    <div><label for="date">Dátum</label><input type="date" id="date"></div>
+    <div><label for="date">Dátum</label><input type="date" id="date" data-nostep></div>
     <div><label for="time">Čas</label><input type="time" id="time"></div>
   </div>
   <div class="f"><label for="note">Poznámka (nepovinné)</label><input type="text" id="note" maxlength="200" autocomplete="off"></div>
