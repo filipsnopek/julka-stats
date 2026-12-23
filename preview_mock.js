@@ -87,6 +87,7 @@
   const nb=document.createElement('button');nb.textContent='＋ nové od Ocka';nb.style.cssText='border:0;border-radius:99px;padding:4px 10px;font:inherit;cursor:pointer;background:#1c7ed6;color:#fff';
   nb.onclick=()=>{const t=Date.now();[[22,'k',110],[6,'s',null]].forEach(([m,ty,ml])=>entries.push({id:id(),t:fmt(new Date(t-m*60000)),type:ty,ml:ml,who:'Ocko',note:'',sup:[]}));document.getElementById('sync').click()};sw.appendChild(nb);
   document.body.appendChild(sw);
+
 const b=document.createElement('div');b.textContent='NÁHĽAD – testovacie dáta (neukladá sa)';
   b.style.cssText='position:fixed;top:0;left:0;right:0;z-index:99;background:#e8590c;color:#fff;font:700 11px system-ui;text-align:center;padding:2px;pointer-events:none';document.body.appendChild(b)});
 })();

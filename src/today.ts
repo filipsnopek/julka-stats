@@ -103,6 +103,7 @@ export function dayStrip(t: DayGroup): string {
 /** Jedlá cez deň: názov, čas „od“ (pre ＋), hranica do ktorej patrí (HH:MM). */
 const TSLOT_IC = ['g_ui_ranajky', 'g_ui_desiata', 'g_ui_obed', 'g_ui_olovrant', 'g_ui_vecera'];
 /** Karta Jedlo dnes pre batoľa (od 12 mesiacov): jedlá podľa denných jedál + malý riadok s mliekom. */
+const dvIc=(n: 'dnes'|'vcera_hodina'|'vcera_spolu'): string=>ic('g_ui_dv_'+n);
 function toddlerCard(tk: string, t: DayGroup, yg?: DayGroup): string {
   const fs = S.foods.filter(f => f.d === tk);
   const btns = TSLOTS.map(([n, rng, def, to], i) => {
@@ -113,7 +114,7 @@ function toddlerCard(tk: string, t: DayGroup, yg?: DayGroup): string {
   const o = yesterdayOffer();
   const offer = o ? `<button type="button" class="tdy" data-copyf="${o.slot}"><span aria-hidden="true">↻</span><span><b>${o.name} ako včera</b><small>${esc(o.names.join(', '))}</small></span></button>` : '';
   const lf = lastOf(all(), 'k');
-  const milk = `<div class="tdm">${ic('g_ui_flasapolovica')}<span>Mlieko dnes <b>${t.ml} ml</b> · ${t.feeds.length}×${lf ? ` · posledné <b>${lf.t.slice(11)}</b>` : ''}</span></div>${yg && yg.ml > 0 ? `<div class="tdm tdy2"><span>Včera spolu <b>${yg.ml} ml</b> · ${yg.feeds.length}×</span></div>` : ''}`;
+  const milk = `<div class="tdm">${ic('g_ui_flasapolovica')}<span>Mlieko dnes <b>${t.ml} ml</b> · ${t.feeds.length}×${lf ? ` · posledné <b>${lf.t.slice(11)}</b>` : ''}</span></div>${yg && yg.ml > 0 ? `<div class="tdm tdy2" title="Včera spolu" aria-label="Včera spolu">${dvIc('vcera_spolu')}<span class="tdyt"><span><b>${yg.ml} ml</b> · ${yg.feeds.length}×</span><em>včera spolu</em></span></div>` : ''}`;
   return `<div class="card tdl"><div class="tdh"><b>Pridať jedlo</b><span>dnes ${fs.length} ${fs.length === 1 ? 'jedlo' : fs.length >= 2 && fs.length <= 4 ? 'jedlá' : 'jedál'}</span></div><div class="tdqs">${btns}</div>${offer}${milk}</div>`;
 }
 export function renderToday(): void {
@@ -144,7 +145,7 @@ export function renderToday(): void {
   }
   // porovnanie: koľko bolo celkovo včera o tomto čase
   const nt=nowTime(),ySoFar=yg?sum(yg.feeds.filter(f=>f.t.slice(11)<=nt),f=>f.ml||0):0,dY=t.ml-ySoFar;
-  const cmp=yg&&yg.ml>0?`<span class="h2y">včera <b>${ySoFar} ml</b> <span class="${dY>=0?'up':'down'}">${dY>=0?'+':'−'}${Math.abs(dY)}</span></span>`:'';
+  const cmp=yg&&yg.ml>0?`<span class="h2y" title="Včera do tejto hodiny" aria-label="Včera do tejto hodiny">${dvIc('vcera_hodina')}<span class="h2t"><span><b>${ySoFar} ml</b> <span class="${dY>=0?'up':'down'}">${dY>=0?'+':'−'}${Math.abs(dY)}</span></span><small>včera do ${nt}</small></span></span>`:'';
   const ref=yg&&yg.ml>0?yg.ml:700;
   const toddler = stage() === 'toddler';
   $('p-today').innerHTML=`
@@ -153,8 +154,8 @@ export function renderToday(): void {
       <div class="h2top"><span class="h2st"><i></i>${stLab}</span><button type="button" class="h2tg" data-hmore aria-expanded="${store('heroMore')==='1'}">Podrobnosti <span class="chev">▾</span></button></div>
       <div class="hero-flex"><div class="hbot${late?' late':''}">${botHtml}</div><div class="hero-txt">${big}</div></div>
       ${barHtml}<div class="h2tick"><span class="h2lt">${lastT}</span>${nextLine}</div>
-      <div class="h2row"><span class="h2day">Dnes <b>${t.ml} ml</b> · ${t.feeds.length}×</span>${cmp}</div>
-      ${yg&&yg.ml>0?`<div class="h2yt">Včera spolu <b>${yg.ml} ml</b> · ${yg.feeds.length}×</div>`:''}
+      <div class="h2row"><span class="h2day" title="Dnes" aria-label="Dnes">${dvIc('dnes')}<span class="h2t"><span><b>${t.ml} ml</b> · ${t.feeds.length}×</span><small>dnes</small></span></span>${cmp}</div>
+      ${yg&&yg.ml>0?`<div class="h2yt" title="Včera spolu" aria-label="Včera spolu">${dvIc('vcera_spolu')}<span class="h2t"><span><b>${yg.ml} ml</b> · ${yg.feeds.length}×</span><small>včera spolu</small></span></div>`:''}
       <div class="h2more${store('heroMore')==='1'?'':' closed'}"${store('heroMore')==='1'?'':' inert'}><div class="h2in">
         ${ageLine()?`<div class="greet">${ageLine()}</div>`:''}
         <div class="hds">${detLast}<div class="hd"><small>Obvyklý odstup</small><b>${Math.floor(iv/60)} h ${pad(Math.round(iv%60))} min</b></div></div>
