@@ -82,7 +82,7 @@ export const isFresh = (): boolean => !reduced() && Date.now() - freshAt < 800;
 
 /** Stĺpce grafov vyrastú zdola. */
 export function growBars(root: HTMLElement): void {
-  root.querySelectorAll<SVGElement>('rect.cfeed, rect.cpoop').forEach((r, i) => {
+  root.querySelectorAll<SVGElement>('rect.cfeed, rect.cpoop, rect.cfood').forEach((r, i) => {
     r.style.transformBox = 'fill-box';
     r.style.transformOrigin = '50% 100%';
     r.animate([{ transform: 'scaleY(0)' }, { transform: 'scaleY(1)' }],
