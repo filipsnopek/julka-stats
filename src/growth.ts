@@ -102,7 +102,7 @@ export function viewSw(attr: string, opts: [string,string,string][], cur: string
   return`<div class="vsw${scrollFrom&&opts.length>=scrollFrom?' many':''}" role="tablist">${opts.map(([k,l,i])=>`<button type="button" role="tab" ${attr}="${k}" aria-selected="${cur===k}">${ic(i)}<span>${l}</span></button>`).join('')}</div>`}
 export function renderGrowth(): void {
   const st=S.growth.settings||{},rows=growthRows(),tk=todayKey();
-  const hasBirth=!!st.birth,V=S.gview==='l'?'l':'w',isW=V==='w';
+  const hasBirth=!!st.birth;
   const name=st.name||'bábätka';
   const wRows=rows.filter(r=>r.w!=null),lRows=rows.filter(r=>r.l!=null);
   const lw=wRows[wRows.length-1],ll=lRows[lRows.length-1];
@@ -110,11 +110,11 @@ export function renderGrowth(): void {
   let head='';
   if(hasBirth){
     const age=Math.max(0,ageD(tk,st.birth!));
-    const cur=isW?lw:ll;
     head=`<div class="card ghead"><div><b>${esc(name)}</b><span>${fmtAge(age)} (${nf(age/30.4375,1)} mes.)</span></div></div>`;
   }else{
     head=`<div class="card empty">Doplň dátum narodenia a pôrodné miery v hárku „Nastavenia“ v tabuľke (alebo spusti funkciu <b>setup</b>), potom sa zobrazia grafy a súhrn.</div>`;
   }
+  const section=(isW: boolean): string=>{
   let stats='';
   if(hasBirth){
     const cur=isW?lw:ll,base=isW?st.bw:st.bl,arr=isW?wRows:lRows,key: 'w'|'l'=isW?'w':'l',dec=isW?0:1,unit=isW?' g':' cm';
@@ -151,21 +151,22 @@ export function renderGrowth(): void {
       <span class="rmain"><b>${isW?nf(r.w!)+' g':nf(r.l!,1)+' cm'}</b>${bits?`<small>${bits}</small>`:''}</span>
       ${pos}<span class="rtime" style="font-size:14px">${shortDate(r.d)}</span></button></li>`;
   }).join('');
+  return`<h2 class="gsec">${ic(isW?'scale':'ruler')} ${isW?'Váha':'Dĺžka'}</h2>${stats}
+    ${hasBirth&&arr.length?`<div class="charts">
+      <div class="card"><h3>${isW?'Vývoj hmotnosti':'Vývoj dĺžky'}</h3>
+        <div class="legend"><span><i style="background:var(--feed-soft);outline:1px solid var(--feed)"></i>pásmo P15–P85</span><span><i style="background:var(--muted);height:2px;vertical-align:3px"></i>P50</span><span><i style="background:var(--feed);border-radius:50%"></i>${esc(name)}</span></div>
+        <div id="${isW?'gc1':'gc2'}"></div></div>
+    </div>`:''}
+    <h3 class="msub">${isW?'Merania váhy':'Merania dĺžky'}</h3>
+    <div class="card">${list?`<ul class="list">${list}</ul>`:`<div class="empty"><span class="big">${ic(isW?'scale':'ruler')}</span>Zatiaľ žiadne merania.</div>`}</div>`;
+  };
   $('p-growth').innerHTML=devSw()+`
     <div class="toolbar" style="justify-content:space-between;margin-bottom:2px">
       <h2 style="margin:6px 2px">Rast</h2>
       <button class="btn primary sm" data-addg="1">＋ Pridať meranie</button>
     </div>
-    ${viewSw('data-gv',[['w','Váha','scale'],['l','Dĺžka','ruler']],V)}
-    ${head}${stats}
-    ${hasBirth&&arr.length?`<h2>Graf</h2><div class="charts">
-      <div class="card"><h3>${isW?'Vývoj hmotnosti':'Vývoj dĺžky'}</h3>
-        <div class="legend"><span><i style="background:var(--feed-soft);outline:1px solid var(--feed)"></i>pásmo P15–P85</span><span><i style="background:var(--muted);height:2px;vertical-align:3px"></i>P50</span><span><i style="background:var(--feed);border-radius:50%"></i>${esc(name)}</span></div>
-        <div id="${isW?'gc1':'gc2'}"></div></div>
-    </div>`:''}
-    <h2>${isW?'Merania váhy':'Merania dĺžky'}</h2>
-    <div class="card">${list?`<ul class="list">${list}</ul>`:`<div class="empty"><span class="big">${ic(isW?'scale':'ruler')}</span>Zatiaľ žiadne merania.</div>`}</div>`;
-  if(hasBirth&&arr.length)drawGrowthCharts();
+    ${head}${section(true)}${section(false)}`;
+  if(hasBirth)drawGrowthCharts();
 }
 export function drawGrowthCharts(): void {
   const c1=$('gc1'),c2=$('gc2'),cc=c1||c2;if(!cc)return;

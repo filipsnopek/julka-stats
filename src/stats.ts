@@ -5,7 +5,7 @@ import { stage } from './stage.js';
 import { foodIc } from './foods.js';
 import { ic } from './icons.js';
 import type { DayGroup, Entry } from './types.js';
-import { all, groupByDay, lastOf } from './today.js';
+import { all, groupByDay, lastOf, recordsHtml } from './today.js';
 import { stepBtns, syncDates } from './datefield.js';
 import { $, MONTHS, dayKey, esc, pad, parseT, store, sum, todayKey } from './util.js';
 
@@ -59,7 +59,11 @@ export function weekCard(list: Entry[]): string {
     <div class="card stat"><small>Kŕmení za deň</small><b>${String(w.cnt).replace('.',',')}</b><span>priemer</span></div>
     <div class="card stat"><small>Spolu za týždeň</small><b>${w.tot.toLocaleString('sk-SK')} ml</b><span>${w.n} ${w.n===1?'deň':w.n<5?'dni':'dní'} bez dneška</span></div></div>`;
 }
-export function monthSelHtml(months: string[]): string {return`<div class="stp"><select id="monthSel" aria-label="Mesiac">${months.map(m=>`<option value="${m}"${m===S.month?' selected':''}>${MONTHS[+m.slice(5)-1]} ${m.slice(0,4)}</option>`).join('')}</select>${stepBtns()}</div>`}
+export function periodSelHtml(months: string[],withWeek: boolean): string {
+  const sel=`<div class="stp"><select id="monthSel" aria-label="Mesiac">${months.map(m=>`<option value="${m}"${m===S.month?' selected':''}>${MONTHS[+m.slice(5)-1]} ${m.slice(0,4)}</option>`).join('')}</select>${stepBtns()}</div>`;
+  if(!withWeek)return sel;
+  const sw=`<div class="ctabs" role="group" aria-label="Obdobie">${([['w','Posledných 7 dní'],['m','Mesiac']] as [string,string][]).map(([k,l])=>`<button type="button" data-per="${k}" aria-pressed="${S.per===k}">${l}</button>`).join('')}</div>`;
+  return sw+(S.per==='m'?`<div style="margin-top:8px">${sel}</div>`:'')}
 export function daysCount(ym: string): number { // koľko dní mesiaca už „bežalo“ (od prvého záznamu po dnes / koniec mesiaca)
   const [y,m]=ym.split('-').map(Number),dim=new Date(y,m,0).getDate(),tk=todayKey();
   const first=all().filter(e=>e.t.startsWith(ym)).map(e=>+e.t.slice(8,10)).sort((a,b)=>a-b)[0]||1;
@@ -107,12 +111,11 @@ export function statsS(list: Entry[], months: string[]): string {
   const perD=new Map<string,number>();ss.forEach(e=>perD.set(e.t.slice(0,10),(perD.get(e.t.slice(0,10))||0)+1));
   let best: {k: string; n: number}|null=null;perD.forEach((n,k)=>{if(!best||n>best.n)best={k,n}});
   const last=lastOf(list,'s');
-  const perSw=`<div class="ctabs" role="group" aria-label="Obdobie">${([['w','Posledných 7 dní'],['m','Mesiac']] as [string,string][]).map(([k,l])=>`<button type="button" data-per="${k}" aria-pressed="${S.per===k}">${l}</button>`).join('')}</div>`;
   const tabs=([['d','Za deň'],['t','Kedy počas dňa']] as [string,string][]).map(([k,l])=>`<button type="button" data-st="${k}" aria-pressed="${S.stab===k}">${l}</button>`).join('');
   const nm=S.growth.settings?.name||'Dieťatko',had=/a$/.test(nm)?'mala':'mal',tot=wk?q.a:ss.length,pd=wk?q.a/7:perDay;
   const cmp=wk&&df!=null&&df!==0?` To je o <b class="cs">${nf(Math.abs(df),1)}</b> ${df>0?'viac':'menej'} stolíc denne ako minulý týždeň.`:'';
   const info=tot?`<div class="card info"><div class="ihead">${ic('g_ui_ig_kalendar')}<span>${wk?'Posledných 7 dní':'Mesiac'}</span>${recBadge(list,'s')}</div><p class="isent">${esc(nm)} ${had} <b class="cs">${tot} ${tot===1?'stolicu':tot<5?'stolice':'stolíc'}</b>, v priemere <b class="cs">${nf(pd,1)}</b> denne.${last?` Posledná bola pred <b class="cs">${fmtGap(Math.max(0,Math.round((Date.now()-+parseT(last.t))/60000)))}</b>.`:''}${cmp}</p>${ringSvg(list,'s',g.longest)}<p class="rtip" id="rtip">${store('rtSeen')?'':'Ťukni na bodku alebo fialový oblúk pre detail.'}</p>${nightRow(list,'s')}</div>`:emptyCard('V tomto období nie sú zapísané stolice.');
-  return`<div style="margin-top:12px">${perSw}</div>${wk?'':monthSelHtml(months)}
+  return`<div style="margin-top:12px">${periodSelHtml(months,true)}</div>
     ${info}
     <div class="card" style="margin-top:10px"><div class="ctabs" role="group" aria-label="Graf">${tabs}</div>
       <div${S.stab==='d'?'':' hidden'}><div id="sc1"></div></div>
@@ -134,38 +137,42 @@ export function drawStoolCharts(): void {
   $('sc2').innerHTML=barChart({W,labels:bins.map((_,i)=>i*3+'–'+(i*3+3)),series:[{values:bins,cls:'cpoop',name:'stolice'}],vals:true,labelW:40,aria:'Stolice podľa času počas dňa'});
 }
 export function statsD(list: Entry[], months: string[]): string {
-  const [y,m]=S.month.split('-').map(Number),dim=new Date(y,m,0).getDate(),tk=todayKey(),off=(new Date(y,m-1,1).getDay()+6)%7;
-  const dn=daysCount(S.month);
+  const wk=S.per==='w',tk=todayKey(),[y,m]=S.month.split('-').map(Number),dim=new Date(y,m,0).getDate(),off=(new Date(y,m-1,1).getDay()+6)%7;
+  const keys: string[]=[];
+  if(wk){for(let i=6;i>=0;i--){const d=new Date();d.setDate(d.getDate()-i);keys.push(dayKey(d))}}
+  else for(let d=1;d<=dim;d++)keys.push(S.month+'-'+pad(d));
+  const wdl=['Ne','Po','Ut','St','Št','Pi','So'],hdr=wk?keys.map(k=>`<i>${wdl[new Date(+k.slice(0,4),+k.slice(5,7)-1,+k.slice(8)).getDay()]}</i>`).join(''):'<i>Po</i><i>Ut</i><i>St</i><i>Št</i><i>Pi</i><i>So</i><i>Ne</i>'+'<u></u>'.repeat(off);
+  const dn=wk?7:daysCount(S.month),inP=(t: string): boolean=>wk?t.slice(0,10)>=keys[0]&&t.slice(0,10)<=tk:t.startsWith(S.month);
   const cards=SUPS.map(sp=>{
-    const per: Record<number,number>={};let lastT='';
-    list.forEach(e=>{if((e.sup||[]).includes(sp.k)){if(e.t.startsWith(S.month))per[+e.t.slice(8,10)]=(per[+e.t.slice(8,10)]||0)+1;if(e.t>lastT)lastT=e.t}});
+    const per: Record<string,number>={};let lastT='';
+    list.forEach(e=>{if((e.sup||[]).includes(sp.k)){if(inP(e.t))per[e.t.slice(0,10)]=(per[e.t.slice(0,10)]||0)+1;if(e.t>lastT)lastT=e.t}});
     const days=Object.keys(per).length,total=Object.values(per).reduce((a,b)=>a+b,0);
-    let cells='<i>Po</i><i>Ut</i><i>St</i><i>Št</i><i>Pi</i><i>So</i><i>Ne</i>'+'<u></u>'.repeat(off);
-    for(let d=1;d<=dim;d++){const k=S.month+'-'+pad(d),n=per[d]||0,fut=k>tk;
-      cells+=`<b class="${n?'on':''}${k===tk?' today':''}${fut?' fut':''}">${d}${n>1?`<sup>${n}×</sup>`:''}</b>`}
+    let cells=hdr;
+    keys.forEach(k=>{const n=per[k]||0,fut=k>tk;
+      cells+=`<b class="${n?'on':''}${k===tk?' today':''}${fut?' fut':''}">${+k.slice(8)}${n>1?`<sup>${n}×</sup>`:''}</b>`});
     return`<div class="card supcal sp-${sp.k}"><div class="sch"><span class="sci">${sp.e}</span><span><b>${esc(sp.n)}</b><small>podané v ${days} z ${dn} dní${total>days?' · spolu '+total+'×':''}</small></span></div>
       <div class="cal">${cells}</div>
       <p class="sub" style="margin:0 14px 12px">${lastT?'Naposledy: '+shortDate(lastT.slice(0,10))+' o '+lastT.slice(11):'Zatiaľ nepodané.'}</p></div>`}).join('');
   const nm=S.growth.settings?.name||'Dieťatko';
-  const lines=SUPS.map(sp=>{let ds=new Set<string>(),tot=0;list.forEach(e=>{if((e.sup||[]).includes(sp.k)&&e.t.startsWith(S.month)){ds.add(e.t.slice(0,10));tot++}});
+  const lines=SUPS.map(sp=>{let ds=new Set<string>(),tot=0;list.forEach(e=>{if((e.sup||[]).includes(sp.k)&&inP(e.t)){ds.add(e.t.slice(0,10));tot++}});
     const full=ds.size>=dn&&dn>=3;return`<p class="isent sp-${sp.k}">${sp.e} ${esc(sp.n)}: <b class="cp">${ds.size} z ${dn} dní</b>${tot>ds.size?` (spolu ${tot}×)`:''}.${full?` ${ic('g_ui_ig_medaila')} Bez vynechania!`:''}</p>`}).join('');
-  const sum=SUPS.length?`<div class="card info"><div class="ihead">${ic('g_ui_ig_kalendar')}<span>Doplnky v mesiaci</span></div>${lines}</div>`:'';
-  return`<div style="margin-top:12px">${monthSelHtml(months)}</div>${sum}${cards}`;
+  const sum=SUPS.length?`<div class="card info"><div class="ihead">${ic('g_ui_ig_kalendar')}<span>${wk?'Doplnky za 7 dní':'Doplnky v mesiaci'}</span></div>${lines}</div>`:'';
+  return`<div style="margin-top:12px">${periodSelHtml(months,true)}</div>${sum}${cards}`;
 }
 export function drawStatsCharts(): void {if(S.sview==='j'&&stage()==='toddler')drawFoodCharts();else if(S.sview==='s')drawStoolCharts();else if(!S.sview||S.sview==='k')drawCharts()}
 /** Jedlo (od 12 mesiacov): jedlá v mesiaci podľa dní, najčastejšie a nové potraviny. */
-const foodsOf=(ym: string)=>S.foods.filter(f=>f.d.startsWith(ym));
+const foodsOf=()=>S.foods.filter(f=>inPeriod(f.d+' 00:00'));
 export function statsJ(months: string[]): string {
-  const fs=foodsOf(S.month),tk=todayKey(),dayN=new Set(fs.map(f=>f.d)).size;
-  const before=new Set(S.foods.filter(f=>f.d<S.month+'-01').map(f=>f.name.trim().toLowerCase()));
+  const fs=foodsOf(),tk=todayKey(),dayN=new Set(fs.map(f=>f.d)).size,wk=S.per==='w';
+  const before=new Set(S.foods.filter(f=>f.d<(wk?weekStartKey():S.month+'-01')).map(f=>f.name.trim().toLowerCase()));
   const fresh=new Set(fs.map(f=>f.name.trim().toLowerCase()).filter(n=>!before.has(n))).size;
   const cnt=new Map<string,{n: string;c: number}>();fs.forEach(f=>{const k=f.name.trim().toLowerCase(),e=cnt.get(k)||{n:f.name,c:0};e.c++;cnt.set(k,e)});
   const top=[...cnt.values()].sort((a,b)=>b.c-a.c||(a.n<b.n?-1:1)).slice(0,6);
   const avg=dayN?Math.round(fs.length/dayN*10)/10:0;
   const rows=top.map(e=>`<li><div class="row"><span class="ico o" style="background:var(--feed-soft)">${ic(foodIc(e.n))}</span><span class="rmain"><b>${esc(e.n)}</b></span><span class="pill fr">${e.c}×</span></div></li>`).join('');
   const nm=S.growth.settings?.name||'Dieťatko',ate=/a$/.test(nm)?'zjedla':'zjedol';
-  const info=fs.length?`<div class="card info"><div class="ihead">${ic('g_ui_ig_kalendar')}<span>Súhrn mesiaca</span></div><p class="isent">${esc(nm)} ${ate} <b class="cf">${fs.length} jedál</b> v <b class="cf">${dayN} ${dayN===1?'dni':'dňoch'}</b>, v priemere <b class="cf">${nf(avg,1)}</b> denne.${fresh?` Nových potravín: <b class="cf">${fresh}</b>.`:''}${top[0]?` Najčastejšie: ${ic(foodIc(top[0].n))} <b>${esc(top[0].n)}</b> (${top[0].c}×).`:''}</p></div>`:emptyCard('V tomto mesiaci nie sú zapísané jedlá.');
-  return`<div style="margin-top:12px">${monthSelHtml(months)}</div>${info}
+  const info=fs.length?`<div class="card info"><div class="ihead">${ic('g_ui_ig_kalendar')}<span>${wk?'Posledných 7 dní':'Mesiac'}</span></div><p class="isent">${esc(nm)} ${ate} <b class="cf">${fs.length} jedál</b> v <b class="cf">${dayN} ${dayN===1?'dni':'dňoch'}</b>, v priemere <b class="cf">${nf(avg,1)}</b> denne.${fresh?` Nových potravín: <b class="cf">${fresh}</b>.`:''}${top[0]?` Najčastejšie: ${ic(foodIc(top[0].n))} <b>${esc(top[0].n)}</b> (${top[0].c}×).`:''}</p></div>`:emptyCard('V tomto období nie sú zapísané jedlá.');
+  return`<div style="margin-top:12px">${periodSelHtml(months,true)}</div>${info}
     <h2>Grafy</h2>
     <div class="charts"><div class="card"><h3>Jedál za deň</h3><p class="sub">Čiarkovaná čiara je priemer.</p><div id="fch1"></div></div></div>
     <h2>Najčastejšie jedlá</h2>
@@ -174,13 +181,13 @@ export function statsJ(months: string[]): string {
 export function drawFoodCharts(): void {
   const c=$('fch1');if(!c)return;
   const W=Math.max(280,c.clientWidth||320),[y,m]=S.month.split('-').map(Number),dim=new Date(y,m,0).getDate(),tk=todayKey();
-  const fs=foodsOf(S.month);
-  if(!fs.length){c.innerHTML='<div class="empty">V tomto mesiaci nie sú zapísané jedlá.</div>';return}
-  const last=tk.startsWith(S.month)?+tk.slice(8):dim,ds: string[]=[];for(let d=1;d<=last;d++)ds.push(S.month+'-'+pad(d));
+  const fs=foodsOf();
+  if(!fs.length){c.innerHTML='<div class="empty">V tomto období nie sú zapísané jedlá.</div>';return}
+  const last=tk.startsWith(S.month)?+tk.slice(8):dim,ds: string[]=[];
+  if(S.per==='w'){for(let i=6;i>=0;i--){const d=new Date();d.setDate(d.getDate()-i);ds.push(dayKey(d))}}else for(let d=1;d<=last;d++)ds.push(S.month+'-'+pad(d));
   const vals=ds.map(k=>fs.filter(f=>f.d===k).length),act=vals.filter(v=>v>0);
-  c.innerHTML=barChart({W,labels:ds.map(k=>(+k.slice(8))+'.'+(+k.slice(5,7))+'.'),series:[{values:vals,cls:'cfood',name:'jedlá'}],avg:act.length?sum(act)/act.length:0,avgUnit:'',vals:ds.length<=12,partial:tk.startsWith(S.month)?ds.indexOf(tk):undefined,aria:'Počet jedál za deň'});
+  c.innerHTML=barChart({W,labels:ds.map(k=>(+k.slice(8))+'.'+(+k.slice(5,7))+'.'),series:[{values:vals,cls:'cfood',name:'jedlá'}],avg:act.length?sum(act)/act.length:0,avgUnit:'',vals:ds.length<=12,partial:ds.indexOf(tk)>=0?ds.indexOf(tk):undefined,aria:'Počet jedál za deň'});
 }
-export function histSw(): string {return viewSw('data-hs',[['l','Záznamy','cal'],['s','Štatistiky','chart']],S.hsview)}
 let svTouched=false;
 export function setSv(v: 'k'|'s'|'d'|'j'): void {svTouched=true;S.sview=v}
 function milkRecords(list: Entry[]): {dose: {ml: number; t: string} | null; day: {k: string; ml: number} | null} {
@@ -246,8 +253,7 @@ function milkStats(list: Entry[], months: string[]): string {
     :emptyCard('Zatiaľ málo dát.','Prehľad sa objaví po pár dňoch zápisov.');
   const tabs=([['p','Príjem'],['k','Kŕmenia'],['d','Dávky']] as [string,string][]).map(([k,l])=>`<button type="button" data-ct="${k}" aria-pressed="${S.ctab===k}">${l}</button>`).join('');
   const hid=(k: string)=>S.ctab===k?'':' hidden';
-  const perSw=`<div class="ctabs" role="group" aria-label="Obdobie">${([['w','Posledných 7 dní'],['m','Mesiac']] as [string,string][]).map(([k,l])=>`<button type="button" data-per="${k}" aria-pressed="${S.per===k}">${l}</button>`).join('')}</div>`;
-  return`<div style="margin-top:12px">${perSw}</div>${wk?'':monthSelHtml(months)}${info}
+  return`<div style="margin-top:12px">${periodSelHtml(months,true)}</div>${info}
     <div class="card" style="margin-top:10px"><div class="ctabs" role="group" aria-label="Graf">${tabs}</div>
       <div${hid('p')}><p class="ctp">Čiarkovaná čiara je denný priemer.</p><div id="ch1"></div></div>
       <div${hid('k')}><div id="ch2"></div></div>
@@ -263,7 +269,7 @@ export function renderStats(): void {
   else if(V==='s')body=statsS(list,months);
   else if(V==='d')body=statsD(list,months);
   else body=milkStats(list,months);
-  $('p-stats').innerHTML=histSw()+sw+body;
+  $('p-stats').innerHTML=sw+body+recordsHtml(V);
   drawStatsCharts();
   syncDates();
 }

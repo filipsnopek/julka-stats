@@ -3,11 +3,10 @@ import { toast } from './toast.js';
 import { isNewEntry } from './fresh.js';
 import { stage, stageNotice, TSLOTS } from './stage.js';
 import { healthReminder } from './health.js';
-import { histSw } from './stats.js';
 import { animateBottle } from './anim.js';
 import { ageD, fmtAge } from './growth.js';
 import { SUPS, SUPS_ALL, ic } from './icons.js';
-import { fmtGap } from './stats.js';
+import { fmtGap, inPeriod } from './stats.js';
 import { S } from './state.js';
 import type { DayGroup, Entry, EntryType } from './types.js';
 import { $, ago, dayKey, dayLabel, esc, nowTime, pad, parseT, store, sum, todayKey } from './util.js';
@@ -104,7 +103,7 @@ export function dayStrip(t: DayGroup): string {
 /** Jedlá cez deň: názov, čas „od“ (pre ＋), hranica do ktorej patrí (HH:MM). */
 const TSLOT_IC = ['g_ui_ranajky', 'g_ui_desiata', 'g_ui_obed', 'g_ui_olovrant', 'g_ui_vecera'];
 /** Karta Jedlo dnes pre batoľa (od 12 mesiacov): jedlá podľa denných jedál + malý riadok s mliekom. */
-function toddlerCard(tk: string, t: DayGroup): string {
+function toddlerCard(tk: string, t: DayGroup, yg?: DayGroup): string {
   const fs = S.foods.filter(f => f.d === tk);
   const btns = TSLOTS.map(([n, rng, def, to], i) => {
     const from = i ? TSLOTS[i - 1][3] : '00:00';
@@ -114,7 +113,7 @@ function toddlerCard(tk: string, t: DayGroup): string {
   const o = yesterdayOffer();
   const offer = o ? `<button type="button" class="tdy" data-copyf="${o.slot}"><span aria-hidden="true">↻</span><span><b>${o.name} ako včera</b><small>${esc(o.names.join(', '))}</small></span></button>` : '';
   const lf = lastOf(all(), 'k');
-  const milk = `<div class="tdm">${ic('g_ui_flasapolovica')}<span>Mlieko dnes <b>${t.ml} ml</b> · ${t.feeds.length}×${lf ? ` · posledné <b>${lf.t.slice(11)}</b>` : ''}</span></div>`;
+  const milk = `<div class="tdm">${ic('g_ui_flasapolovica')}<span>Mlieko dnes <b>${t.ml} ml</b> · ${t.feeds.length}×${lf ? ` · posledné <b>${lf.t.slice(11)}</b>` : ''}</span></div>${yg && yg.ml > 0 ? `<div class="tdm tdy2"><span>Včera spolu <b>${yg.ml} ml</b> · ${yg.feeds.length}×</span></div>` : ''}`;
   return `<div class="card tdl"><div class="tdh"><b>Pridať jedlo</b><span>dnes ${fs.length} ${fs.length === 1 ? 'jedlo' : fs.length >= 2 && fs.length <= 4 ? 'jedlá' : 'jedál'}</span></div><div class="tdqs">${btns}</div>${offer}${milk}</div>`;
 }
 export function renderToday(): void {
@@ -150,11 +149,12 @@ export function renderToday(): void {
   const toddler = stage() === 'toddler';
   $('p-today').innerHTML=`
     ${stageNotice()}
-    ${toddler ? toddlerCard(tk, t) : `<div class="card hero h2${stCls}">
+    ${toddler ? toddlerCard(tk, t, yg) : `<div class="card hero h2${stCls}">
       <div class="h2top"><span class="h2st"><i></i>${stLab}</span><button type="button" class="h2tg" data-hmore aria-expanded="${store('heroMore')==='1'}">Podrobnosti <span class="chev">▾</span></button></div>
       <div class="hero-flex"><div class="hbot${late?' late':''}">${botHtml}</div><div class="hero-txt">${big}</div></div>
       ${barHtml}<div class="h2tick"><span class="h2lt">${lastT}</span>${nextLine}</div>
       <div class="h2row"><span class="h2day">Dnes <b>${t.ml} ml</b> · ${t.feeds.length}×</span>${cmp}</div>
+      ${yg&&yg.ml>0?`<div class="h2yt">Včera spolu <b>${yg.ml} ml</b> · ${yg.feeds.length}×</div>`:''}
       <div class="h2more${store('heroMore')==='1'?'':' closed'}"${store('heroMore')==='1'?'':' inert'}><div class="h2in">
         ${ageLine()?`<div class="greet">${ageLine()}</div>`:''}
         <div class="hds">${detLast}<div class="hd"><small>Obvyklý odstup</small><b>${Math.floor(iv/60)} h ${pad(Math.round(iv%60))} min</b></div></div>
@@ -173,24 +173,29 @@ export function daySup(d: DayGroup): string {
     const n=d.items.filter(e=>(e.sup||[]).includes(x.k)).length;
     return`<span class="ds${n?' on':''}" title="${esc(x.n)}${n?'':' – nepodané'}"><span aria-hidden="true">${x.e}</span>${n?'✓'+(n>1?' '+n+'×':''):'–'}<span class="sr"> ${esc(x.n)}${n?' podané':' nepodané'}</span></span>`}).join('')}</span>`;
 }
-export function renderHist(): void {
+/** Záznamy vybranej kategórie (dni za zvolené obdobie, najnovšie hore). */
+export function recordsHtml(view: 'k' | 's' | 'd' | 'j'): string {
+  const inP=(k: string): boolean=>inPeriod(k+' 00:00');
   const g=groupByDay(all());
-  const keys=[...g.keys()].sort().reverse();
-  const maxMl=Math.max(1,...[...g.values()].map(d=>d.ml));
-  const shown=keys.slice(0,S.histCount);
-  $('p-hist').innerHTML=histSw()+`
-    <div class="toolbar" style="justify-content:space-between;margin-bottom:2px">
-      <h2 style="margin:6px 2px">História</h2>
-      
-    </div>
-    ${shown.length?shown.map(k=>{
-      const d=g.get(k)!,lb=dayLabel(k),open=S.open.has(k);
-      return`<div class="card day"><button class="dayhead" data-day="${k}" aria-expanded="${open}">
-        <span class="d"><b>${lb.big}</b><small>${lb.small}</small><span class="meter"><i style="width:${Math.round(d.ml/maxMl*100)}%"></i></span></span>
-        <span class="pill k">${d.ml} ml</span><span class="pill k">${d.feeds.length}×${ic('bottle')}</span><span class="pill s">${d.poops.length}×${ic('poop')}</span>
-        <span class="chev" aria-hidden="true">▸</span></button>
-        ${daySup(d)}
-        ${open?`<div class="daybody"><ul class="list">${dayRows(d.key,d.items,rowHtml)}</ul></div>`:''}</div>`}).join('')
-      :'<div class="card empty">Zatiaľ žiadne záznamy.</div>'}
-    ${keys.length>shown.length?`<button class="btn block" id="more">Zobraziť starších (${keys.length-shown.length} dní)</button>`:''}`;
+  let days: {k: string; head: string; rows: string; meter: number; sup?: string}[]=[];
+  if(view==='j'){
+    const ks=[...new Set(S.foods.map(f=>f.d))].filter(inP).sort().reverse();
+    days=ks.map(k=>({k,head:`<span class="pill k">${foodItems(k).length}× ${ic('spoon')}</span>`,rows:dayRows(k,[],rowHtml),meter:0}));
+  }else{
+    const max=Math.max(1,...[...g.values()].map(d=>d.ml));
+    [...g.keys()].filter(inP).sort().reverse().forEach(k=>{
+      const d=g.get(k)!,keep=(e: Entry): boolean=>view==='k'?e.type==='k':view==='s'?e.type==='s':((e.sup||[]).length>0||e.type==='o');
+      const items=d.items.filter(keep);if(!items.length)return;
+      const fd: DayGroup={...d,items,feeds:items.filter(e=>e.type==='k'),poops:items.filter(e=>e.type==='s')};
+      const head=view==='k'?`<span class="pill k">${d.ml} ml</span><span class="pill k">${fd.feeds.length}×${ic('bottle')}</span>`:view==='s'?`<span class="pill s">${fd.poops.length}×${ic('poop')}</span>`:'';
+      days.push({k,head,rows:items.slice().sort((a,b)=>a.t<b.t?1:-1).map(rowHtml).join(''),meter:view==='k'?Math.round(d.ml/max*100):0,sup:view==='d'?daySup(fd):''});
+    });
+  }
+  const cards=days.map(d=>{
+    const lb=dayLabel(d.k),open=S.open.has(d.k),sup=d.sup||'';
+    return`<div class="card day"><button class="dayhead" data-day="${d.k}" aria-expanded="${open}">
+      <span class="d"><b>${lb.big}</b><small>${lb.small}</small>${view==='k'?`<span class="meter"><i style="width:${d.meter}%"></i></span>`:''}</span>
+      ${d.head}<span class="chev" aria-hidden="true">▸</span></button>${sup}
+      ${open?`<div class="daybody"><ul class="list">${d.rows}</ul></div>`:''}</div>`}).join('');
+  return`<h2 class="recs">Záznamy</h2>${cards||`<div class="card empty">${ic('teddy')}<br>V tomto období nie sú žiadne záznamy.</div>`}`;
 }

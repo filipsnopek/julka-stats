@@ -10,12 +10,12 @@ import { initHealth, openHealth, openTooth, saveHealth, saveTooth } from './heal
 import { M_CATS, showCat, M_ICONS, M_ICON_NAME, deleteM, mDlg, openM, pickIcon, renderMs, saveM } from './milestones.js';
 import { closeFab, render, tickAgo } from './render.js';
 import { S } from './state.js';
-import { dismissStageNotice } from './stage.js';
+import { dismissStageNotice, stage } from './stage.js';
 import type { Tab } from './state.js';
 import { drawCharts, drawStatsCharts, renderStats, setSv } from './stats.js';
 import { refresh } from './sync.js';
 import { runToastAction } from './toast.js';
-import { all, lastOf, renderHist } from './today.js';
+import { all, lastOf } from './today.js';
 import type { EntryType, SupKey } from './types.js';
 import { $, CHIPS, cleanTxt, store, todayKey } from './util.js';
 import { askName, showWho } from './who.js';
@@ -67,7 +67,6 @@ document.addEventListener('click', ev => {
   else if (t.dataset.sv) { markFresh(); setSv(t.dataset.sv as 'k' | 's' | 'd' | 'j'); renderStats(); }
   else if (t.dataset.gohv) { markFresh(); if (t.dataset.gohv === 'p') { S.tab = 'dev'; S.dview = 'p'; } else S.tab = 'health'; render(); window.scrollTo(0, 0); }
   else if (t.dataset.dv) { markFresh(); S.dview = t.dataset.dv as 'r' | 'm' | 'p' | 'z'; render(); }
-  else if (t.dataset.hs) { markFresh(); S.hsview = t.dataset.hs as 'l' | 's'; render(); }
   else if (t.dataset.copyf !== undefined) { void copyYesterday(+t.dataset.copyf); }
   else if (t.dataset.addf !== undefined) { openFood(t.dataset.addf ? { d: todayKey(), t: t.dataset.addf } : { d: todayKey() }); }
   else if (t.dataset.editf) { const f = S.foods.find(x => x.id === t.dataset.editf); if (f) openFood(f); }
@@ -83,8 +82,7 @@ document.addEventListener('click', ev => {
     if (!r || String(r.id).startsWith('tmp')) return;
     openG({ id: r.id, d: r.d, w: r.w, l: r.l, note: r.note });
   }
-  else if (t.dataset.day) { const k = t.dataset.day; if (S.open.has(k)) S.open.delete(k); else S.open.add(k); renderHist(); }
-  else if (t.id === 'more') { S.histCount += 14; renderHist(); }
+  else if (t.dataset.day) { const k = t.dataset.day; if (S.open.has(k)) S.open.delete(k); else S.open.add(k); renderStats(); }
 });
 
 document.addEventListener('click', ev => {
@@ -109,7 +107,7 @@ document.addEventListener('keydown', ev => {
 
 document.addEventListener('change', ev => {
   const t = ev.target as HTMLInputElement | HTMLSelectElement;
-  if (t.id === 'monthSel') { markFresh(); S.month = t.value; renderStats(); }
+  if (t.id === 'monthSel') { markFresh(); S.month = t.value; S.per = 'm'; renderStats(); }
   if (t.id === 'chDay' && t.value) { markFresh(); S.chartDay = t.value; drawCharts(); growBars($('ch3')); }
 });
 
@@ -187,10 +185,29 @@ $('nameForm').addEventListener('submit', () => {
 window.addEventListener('resize', () => {
   clearTimeout(window._rz);
   window._rz = window.setTimeout(() => {
-    if (S.loaded) { if (S.tab === 'hist' && S.hsview === 's') drawStatsCharts(); else if (S.tab === 'dev' && S.dview === 'r') renderGrowth(); }
+    if (S.loaded) { if (S.tab === 'hist') drawStatsCharts(); else if (S.tab === 'dev' && S.dview === 'r') renderGrowth(); }
   }, 150);
 });
 document.addEventListener('visibilitychange', () => { if (!document.hidden) { void refresh(); tickAgo(); } });
 setInterval(() => {
   if (!document.hidden) { tickAgo(); if (!dlg.open && !gDlg.open && !mDlg.open) void refresh(); }
 }, 30000);
+
+/* Potiahnutie doľava/doprava prepína kategóriu v Histórii (Jedlo, Mlieko/Kŕmenie, Stolica, Doplnky). */
+{
+  let sx = 0, sy = 0, ok = false;
+  document.addEventListener('touchstart', ev => {
+    const t = ev.target instanceof Element ? ev.target : null, p = ev.touches[0];
+    ok = ev.touches.length === 1 && S.tab === 'hist' && !!t?.closest('#p-stats') && !t.closest('input,select,textarea,.gtip,svg [data-rt],.ctabs,.vsw');
+    sx = p.clientX; sy = p.clientY;
+  }, { passive: true });
+  document.addEventListener('touchend', ev => {
+    if (!ok) return; ok = false;
+    const p = ev.changedTouches[0], dx = p.clientX - sx, dy = p.clientY - sy;
+    if (Math.abs(dx) < 70 || Math.abs(dx) < 2 * Math.abs(dy)) return;
+    const order: ('j' | 'k' | 's' | 'd')[] = stage() === 'toddler' ? ['j', 'k', 's', 'd'] : ['k', 's', 'd'];
+    const i = order.indexOf(S.sview), j = i + (dx < 0 ? 1 : -1);
+    if (i < 0 || j < 0 || j >= order.length) return;
+    markFresh(); setSv(order[j]); renderStats(); window.scrollTo(0, 0);
+  }, { passive: true });
+}
