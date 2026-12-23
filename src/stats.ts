@@ -231,13 +231,13 @@ function ringSvg(list: Entry[], type: 'k'|'s', longest: {m: number; from: string
     g=g.replace(/(<path d="[^"]*" fill="none" stroke="#8f7ae0")/,`$1 data-rt="${esc(lt)}" style="cursor:pointer"`)}
   const sv=(n: string,x: number,y: number,z: number): string=>ic(n).replace('<svg class="ic ic-img"',`<svg x="${f(x-z/2)}" y="${f(y-z/2)}" width="${z}" height="${z}" style="width:${z}px;height:${z}px"`);
   const m=pt(0,R+34),u=pt(12,R+34);g+=sv('g_ui_ig_mesiac',m[0],m[1],46)+sv('g_ui_ig_slnko',u[0],u[1],46);
-  [6,18].forEach(h=>{const p=pt(h,R+30);g+=`<text x="${f(p[0])}" y="${f(p[1]+4)}" text-anchor="middle" fill="var(--muted)" style="font-size:12px;font-weight:700">${pad(h)}:00</text>`});
+  [6,18].forEach(h=>{const p=pt(h,R+30),x=h===6?cx+R+28:cx-R-28;g+=`<text x="${f(x)}" y="${f(p[1]+4)}" text-anchor="${h===6?'start':'end'}" fill="var(--muted)" style="font-size:12px;font-weight:700">${pad(h)}:00</text>`});
   const fe=list.filter(e=>e.type===type&&inPeriod(e.t)).map(e=>({h:hr(e.t),ml:e.ml||0,t:e.t})).sort((x,y)=>x.h-y.h),seen: number[]=[];
   fe.forEach(e=>{const near=seen.filter(h=>Math.abs(h-e.h)<.6||Math.abs(h-e.h)>23.4).length;seen.push(e.h);
     const p=pt(e.h,R+[0,-8,8][near%3]),r=type==='k'?3+Math.min(3,e.ml/45):4.5;
     g+=`<circle cx="${f(p[0])}" cy="${f(p[1])}" r="${f(r)}" fill="${col}" stroke="var(--card)" stroke-width="1.6" data-rt="${esc(tm(e.t)+(type==='k'&&e.ml?' · '+e.ml+' ml':''))}" data-d="1"/>`});
   g+=sv('g_ui_ig_trofej',cx,cy-34,34)+`<text x="${cx}" y="${cy+14}" text-anchor="middle" fill="var(--ink)" style="font-size:24px;font-weight:800">${longest?fmtGap(longest.m):'–'}</text><text x="${cx}" y="${cy+33}" text-anchor="middle" fill="var(--muted)" style="font-size:12px">najdlhšia pauza</text>`;
-  return`<svg class="ringsvg" viewBox="0 0 300 300" width="100%" role="img" aria-label="24-hodinový kruh s časmi ${type==='k'?'kŕmení':'stolíc'}${longest?' a najdlhšou pauzou '+fmtGap(longest.m):''}">${g}<circle cx="34" cy="288" r="5" fill="${col}"/><text x="44" y="292" fill="var(--muted)" style="font-size:12px">${type==='k'?'kŕmenie':'stolica'}</text>${longest&&!full?'<rect x="214" y="283" width="14" height="10" rx="5" fill="#8f7ae0"/><text x="234" y="292" fill="var(--muted)" style="font-size:12px">pauza</text>':''}</svg>`;
+  return`<svg class="ringsvg" viewBox="-30 0 360 300" width="100%" role="img" aria-label="24-hodinový kruh s časmi ${type==='k'?'kŕmení':'stolíc'}${longest?' a najdlhšou pauzou '+fmtGap(longest.m):''}">${g}<circle cx="34" cy="288" r="5" fill="${col}"/><text x="44" y="292" fill="var(--muted)" style="font-size:12px">${type==='k'?'kŕmenie':'stolica'}</text>${longest&&!full?'<rect x="214" y="283" width="14" height="10" rx="5" fill="#8f7ae0"/><text x="234" y="292" fill="var(--muted)" style="font-size:12px">pauza</text>':''}</svg>`;
 }
 function milkStats(list: Entry[], months: string[]): string {
   const days=[...groupByDay(list).keys()].sort();

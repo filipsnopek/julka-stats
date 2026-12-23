@@ -159,8 +159,8 @@ $('sups').addEventListener('click', ev => {
 $('chips').addEventListener('click', ev => { const b = targetEl(ev)?.closest<HTMLButtonElement>('button'); if (b) setMl(+b.dataset.v!); });
 const mlIn = $<HTMLInputElement>('ml');
 mlIn.addEventListener('input', () => setMl(mlIn.value));
-$('mlMinus').onclick = () => setMl(Math.max(5, (Math.round(+mlIn.value / 5) * 5 || 0) - 5));
-$('mlPlus').onclick = () => setMl(Math.min(500, (Math.round(+mlIn.value / 5) * 5 || 0) + 5));
+$('mlMinus').onclick = () => setMl(Math.max(1, Math.round(+mlIn.value || 0) - 1));
+$('mlPlus').onclick = () => setMl(Math.min(500, Math.round(+mlIn.value || 0) + 1));
 dlg.addEventListener('click', ev => { if (ev.target === dlg) dlg.close(); });
 const supDlg = $<HTMLDialogElement>('supDlg');
 initSupMgr();
