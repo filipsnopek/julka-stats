@@ -34,7 +34,7 @@
  }
   // samostatné podania doplnkov (mimo kŕmenia)
  [[1,'s',15,40],[2,'s',21,10],[3,'p',9,15],[0,'d',8,30]].forEach(([back,k,h,mi])=>{const d=new Date(now.getFullYear(),now.getMonth(),now.getDate()-back,h,mi);if(d<=now)entries.push({id:id(),t:fmt(d),type:'o',ml:null,who:'Mama',note:'',sup:[k]})});
- const birth=new Date(now.getFullYear(),now.getMonth(),now.getDate()-425);
+ const birth=new Date(now.getFullYear(),now.getMonth(),now.getDate()-56);
  let settings={name:'Test',birth:dk(birth),bw:2900,bl:47};
  const gpts=[[0,2900,47],[8,2850,null],[15,3250,50],[28,3800,52],[42,4350,54],[56,4900,56]];
  let grows=gpts.map(([a,w,l])=>({id:id(),d:dk(new Date(birth.getFullYear(),birth.getMonth(),birth.getDate()+a)),w,l,note:a===0?'pôrod':a===28?'pediatrička':''}));
@@ -82,11 +82,10 @@
  window.addEventListener('DOMContentLoaded',()=>{
   const sw=document.createElement('div');sw.style.cssText='position:fixed;bottom:88px;left:8px;z-index:99;display:flex;gap:4px;background:#fff;border:2px solid #e8590c;border-radius:99px;padding:3px;font:700 12px system-ui';
   sw.innerHTML='<span style="padding:4px 6px;color:#e8590c">Vek:</span>';
-  [['2 mesiace',56],['7 mesiacov',215],['14 mesiacov',425]].forEach(([l,days],i)=>{const b=document.createElement('button');b.textContent=l;b.style.cssText='border:0;border-radius:99px;padding:4px 10px;font:inherit;cursor:pointer;background:'+(i<2?'#fff':'#e8590c')+';color:'+(i<2?'#e8590c':'#fff');
+  [['2 mesiace',56],['7 mesiacov',215],['14 mesiacov',425]].forEach(([l,days],i)=>{const b=document.createElement('button');b.textContent=l;b.style.cssText='border:0;border-radius:99px;padding:4px 10px;font:inherit;cursor:pointer;background:'+(i!==0?'#fff':'#e8590c')+';color:'+(i!==0?'#e8590c':'#fff');
    b.onclick=()=>{{const v=['baby','baby','solids'][i];(window.__mem=window.__mem||{}).stageSeen=v;try{localStorage.setItem('stageSeen',v)}catch(e){}};settings.birth=dk(new Date(now.getFullYear(),now.getMonth(),now.getDate()-days));[...sw.querySelectorAll('button')].forEach(x=>{x.style.background='#fff';x.style.color='#e8590c'});b.style.background='#e8590c';b.style.color='#fff';document.getElementById('sync').click()};sw.appendChild(b)});
-  const nb=document.createElement('button');nb.textContent='＋ nové od Ocka';nb.style.cssText='border:0;border-radius:99px;padding:4px 10px;font:inherit;cursor:pointer;background:#1c7ed6;color:#fff';
-  nb.onclick=()=>{const t=Date.now();[[22,'k',110],[6,'s',null]].forEach(([m,ty,ml])=>entries.push({id:id(),t:fmt(new Date(t-m*60000)),type:ty,ml:ml,who:'Ocko',note:'',sup:[]}));document.getElementById('sync').click()};sw.appendChild(nb);
   document.body.appendChild(sw);
+
 
 const b=document.createElement('div');b.textContent='NÁHĽAD – testovacie dáta (neukladá sa)';
   b.style.cssText='position:fixed;top:0;left:0;right:0;z-index:99;background:#e8590c;color:#fff;font:700 11px system-ui;text-align:center;padding:2px;pointer-events:none';document.body.appendChild(b)});

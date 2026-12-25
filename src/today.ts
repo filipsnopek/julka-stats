@@ -104,7 +104,14 @@ export function dayStrip(t: DayGroup): string {
 const TSLOT_IC = ['g_ui_ranajky', 'g_ui_desiata', 'g_ui_obed', 'g_ui_olovrant', 'g_ui_vecera'];
 /** Karta Jedlo dnes pre batoľa (od 12 mesiacov): jedlá podľa denných jedál + malý riadok s mliekom. */
 const dvIc=(n: 'dnes'|'vcera_hodina'|'vcera_spolu'): string=>ic('g_ui_dv_'+n);
-function toddlerCard(tk: string, t: DayGroup, yg?: DayGroup): string {
+/** Odhad celodenného množstva mlieka: dnes doteraz + priemer toho, čo sa za posledných ≤7 dní vypilo po tejto hodine. */
+function milkForecast(g: Map<string, DayGroup>, tk: string, nt: string, soFar: number): number | null {
+  const days = [...g.values()].filter(d => d.key < tk && d.ml > 0).sort((a, b) => (a.key < b.key ? 1 : -1)).slice(0, 7);
+  if (days.length < 2) return null;
+  const rem = sum(days, d => sum(d.feeds.filter(f => f.t.slice(11) > nt), f => f.ml || 0)) / days.length;
+  return Math.round((soFar + rem) / 10) * 10;
+}
+function toddlerCard(tk: string, t: DayGroup, yg?: DayGroup, fc?: number | null): string {
   const fs = S.foods.filter(f => f.d === tk);
   const btns = TSLOTS.map(([n, rng, def, to], i) => {
     const from = i ? TSLOTS[i - 1][3] : '00:00';
@@ -114,7 +121,7 @@ function toddlerCard(tk: string, t: DayGroup, yg?: DayGroup): string {
   const o = yesterdayOffer();
   const offer = o ? `<button type="button" class="tdy" data-copyf="${o.slot}"><span aria-hidden="true">↻</span><span><b>${o.name} ako včera</b><small>${esc(o.names.join(', '))}</small></span></button>` : '';
   const lf = lastOf(all(), 'k');
-  const milk = `<div class="tdm">${ic('g_ui_flasapolovica')}<span>Mlieko dnes <b>${t.ml} ml</b> · ${t.feeds.length}×${lf ? ` · posledné <b>${lf.t.slice(11)}</b>` : ''}</span></div>${yg && yg.ml > 0 ? `<div class="tdm tdy2" title="Včera spolu" aria-label="Včera spolu">${dvIc('vcera_spolu')}<span class="tdyt"><span><b>${yg.ml} ml</b> · ${yg.feeds.length}×</span><em>včera spolu</em></span></div>` : ''}`;
+  const milk = `<div class="tdm">${ic('g_ui_flasapolovica')}<span>Mlieko dnes <b>${t.ml} ml</b> · ${t.feeds.length}×${lf ? ` · posledné <b>${lf.t.slice(11)}</b>` : ''}${fc ? ` · odhad dňa <b>~${fc} ml</b>` : ''}</span></div>${yg && yg.ml > 0 ? `<div class="tdm tdy2" title="Včera spolu" aria-label="Včera spolu">${dvIc('vcera_spolu')}<span class="tdyt"><span><b>${yg.ml} ml</b> · ${yg.feeds.length}×</span><em>včera spolu</em></span></div>` : ''}`;
   return `<div class="card tdl"><div class="tdh"><b>Pridať jedlo</b><span>dnes ${fs.length} ${fs.length === 1 ? 'jedlo' : fs.length >= 2 && fs.length <= 4 ? 'jedlá' : 'jedál'}</span></div><div class="tdqs">${btns}</div>${offer}${milk}</div>`;
 }
 export function renderToday(): void {
@@ -146,15 +153,16 @@ export function renderToday(): void {
   // porovnanie: koľko bolo celkovo včera o tomto čase
   const nt=nowTime(),ySoFar=yg?sum(yg.feeds.filter(f=>f.t.slice(11)<=nt),f=>f.ml||0):0,dY=t.ml-ySoFar;
   const cmp=yg&&yg.ml>0?`<span class="h2y" title="Včera do tejto hodiny" aria-label="Včera do tejto hodiny">${dvIc('vcera_hodina')}<span class="h2t"><span><b>${ySoFar} ml</b> <span class="${dY>=0?'up':'down'}">${dY>=0?'+':'−'}${Math.abs(dY)}</span></span><small>včera do ${nt}</small></span></span>`:'';
+  const fc=milkForecast(g,tk,nt,t.ml);
   const ref=yg&&yg.ml>0?yg.ml:700;
   const toddler = stage() === 'toddler';
   $('p-today').innerHTML=`
     ${stageNotice()}
-    ${toddler ? toddlerCard(tk, t, yg) : `<div class="card hero h2${stCls}">
+    ${toddler ? toddlerCard(tk, t, yg, fc) : `<div class="card hero h2${stCls}">
       <div class="h2top"><span class="h2st"><i></i>${stLab}</span><button type="button" class="h2tg" data-hmore aria-expanded="${store('heroMore')==='1'}">Podrobnosti <span class="chev">▾</span></button></div>
       <div class="hero-flex"><div class="hbot${late?' late':''}">${botHtml}</div><div class="hero-txt">${big}</div></div>
       ${barHtml}<div class="h2tick"><span class="h2lt">${lastT}</span>${nextLine}</div>
-      <div class="h2row"><span class="h2day" title="Dnes" aria-label="Dnes">${dvIc('dnes')}<span class="h2t"><span><b>${t.ml} ml</b> · ${t.feeds.length}×</span><small>dnes</small></span></span>${cmp}</div>
+      <div class="h2row"><span class="h2day" title="Dnes" aria-label="Dnes">${dvIc('dnes')}<span class="h2t"><span><b>${t.ml} ml</b> · ${t.feeds.length}×</span><small>dnes${fc?` · odhad dňa ~${fc} ml`:''}</small></span></span>${cmp}</div>
       ${yg&&yg.ml>0?`<div class="h2yt" title="Včera spolu" aria-label="Včera spolu">${dvIc('vcera_spolu')}<span class="h2t"><span><b>${yg.ml} ml</b> · ${yg.feeds.length}×</span><small>včera spolu</small></span></div>`:''}
       <div class="h2more${store('heroMore')==='1'?'':' closed'}"${store('heroMore')==='1'?'':' inert'}><div class="h2in">
         ${ageLine()?`<div class="greet">${ageLine()}</div>`:''}
