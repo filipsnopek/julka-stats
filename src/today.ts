@@ -109,7 +109,8 @@ function milkForecast(g: Map<string, DayGroup>, tk: string, nt: string, soFar: n
   const days = [...g.values()].filter(d => d.key < tk && d.ml > 0).sort((a, b) => (a.key < b.key ? 1 : -1)).slice(0, 7);
   if (days.length < 2) return null;
   const rem = sum(days, d => sum(d.feeds.filter(f => f.t.slice(11) > nt), f => f.ml || 0)) / days.length;
-  return Math.round((soFar + rem) / 10) * 10;
+  if (rem < 10) return null; // deň je prakticky na konci, odhad už nič nehovorí
+  return Math.max(soFar, Math.ceil((soFar + rem) / 10) * 10);
 }
 function toddlerCard(tk: string, t: DayGroup, yg?: DayGroup, fc?: number | null): string {
   const fs = S.foods.filter(f => f.d === tk);
