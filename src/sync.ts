@@ -11,9 +11,25 @@ import type { ApiFn, AppState } from './types.js';
 import { $, errMsg, pad } from './util.js';
 
 export function setSync(kind: '' | 'busy' | 'err', txt: string): void {$('dot').className='dot'+(kind?' '+kind:'');$('syncTxt').textContent=txt;$('sync').title=txt}
-export function applyState(st: AppState): void {
+export function applyState(st: AppState, fromSnap?: boolean): void {
+  if(!fromSnap)saveSnap(st);
   S.entries=st.entries||[];trackNew(S.entries);S.me=st.me||'';S.loaded=true;if(st.growth)S.growth=st.growth;if(st.ms)S.ms=st.ms;if(st.sups)setSups(st.sups);if(st.foods)S.foods=st.foods;if(st.teeth)S.teeth=st.teeth;if(st.health)S.health=st.health;
   const d=new Date();setSync('',pad(d.getHours())+':'+pad(d.getMinutes()));
+}
+/* Posledný stav sa ukladá do zariadenia, aby sa appka po otvorení zobrazila hneď a nové dáta sa dotiahli na pozadí. */
+const SNAP_KEY='jk_snap',SNAP_MAX_AGE=14*864e5;
+let snapTimer=0;
+function saveSnap(st: AppState): void {
+  window.clearTimeout(snapTimer);
+  snapTimer=window.setTimeout(()=>{try{localStorage.setItem(SNAP_KEY,JSON.stringify({v:1,t:Date.now(),e:getSess()?.email||'',st}))}catch{/* plné úložisko – nevadí */}},400);
+}
+/** Vráti uložený stav, ak patrí tomuto prihlásenému používateľovi a nie je príliš starý. */
+export function loadSnap(): AppState | null {
+  try{
+    const o=JSON.parse(localStorage.getItem(SNAP_KEY)||'null') as {v:number;t:number;e:string;st:AppState}|null;
+    if(!o||o.v!==1||!o.st||!Array.isArray(o.st.entries)||Date.now()-o.t>SNAP_MAX_AGE||(o.e||'')!==(getSess()?.email||''))return null;
+    return o.st;
+  }catch{return null}
 }
 /** Krátka vibrácia po zápise (Android); inde sa nič nestane. */
 function buzz(p: number | number[]): void {try{navigator.vibrate?.(p)}catch{/* nič */}}

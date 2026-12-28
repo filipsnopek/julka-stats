@@ -13,7 +13,7 @@ export function getSess(): Session | null {
   return s && s.token && s.exp > Date.now() ? s : null;
 }
 export function setSess(s: Session): void { memSess = s; try { localStorage.setItem(SESS_KEY, JSON.stringify(s)); } catch { /* nič */ } }
-export function clearSess(): void { memSess = null; try { localStorage.removeItem(SESS_KEY); } catch { /* nič */ } }
+export function clearSess(): void { memSess = null; try { localStorage.removeItem(SESS_KEY); localStorage.removeItem('jk_snap'); } catch { /* nič */ } }
 let gisP: Promise<void> | null = null;
 function loadGis(): Promise<void> {
   return gisP || (gisP = new Promise<void>((ok, fail) => {

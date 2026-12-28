@@ -103,7 +103,7 @@ export type ApiFn =
   | 'setTooth' | 'clearTooth' | 'addHealth' | 'updateHealth' | 'deleteHealth'
   | 'addSup' | 'removeSup' | 'orderSups' | 'updateSettings' | 'backupStatus' | 'backupRun';
 
-export interface ApiOk<T> { ok: true; data: T }
+export interface ApiOk<T> { ok: true; data: T; /** čas práce servera (ms) */ ms?: number; /** prvá požiadavka v čerstvej inštancii skriptu */ cold?: boolean }
 export interface ApiErr { ok: false; code?: string; error?: string }
 
 /** Záznamy jedného dňa (výsledok groupByDay). */

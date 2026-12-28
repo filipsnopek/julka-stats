@@ -77,6 +77,7 @@
   const q=JSON.parse(opt.body);
   return new Promise(res=>setTimeout(()=>{let body;
    try{body={ok:true,data:q.fn==='getState'?st():api[q.fn](q.arg)}}catch(e){body={ok:false,error:e.message}}
+   body.ms=q.fn==='getState'?600+Math.round(rnd()*500):120+Math.round(rnd()*200);body.cold=window.__cold===undefined?(window.__cold=false,true):false;
    res(new Response(JSON.stringify(body),{status:200,headers:{'Content-Type':'application/json'}}))},q.fn==='getState'?1100:300));
  };
  window.addEventListener('DOMContentLoaded',()=>{

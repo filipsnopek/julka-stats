@@ -8,6 +8,7 @@ import { $, errMsg } from './util.js';
 import { askName, markTheme } from './who.js';
 import { getStageMode, setStageMode, type StageMode } from './stage.js';
 import { syncDates } from './datefield.js';
+import { paintPerf, perfClear, perfText } from './perf.js';
 
 interface BackupInfo { ok: boolean; last?: string; count?: number; error?: string }
 
@@ -42,10 +43,14 @@ export function openSettings(): void {
   $('setWho').textContent = (S.who || '?') + ' · zmeniť meno';
   $<HTMLDialogElement>('setDlg').showModal();
   void loadBackup();
+  paintPerf();
 }
 
 export function initSettings(): void {
   document.querySelectorAll<HTMLElement>('#stageSel button').forEach(b => b.onclick = () => { setStageMode(b.dataset.st as StageMode); markStage(); render(); });
+  $('perfSec').addEventListener('toggle', paintPerf);
+  $('perfClear').onclick = () => { perfClear(); paintPerf(); };
+  $('perfCopy').onclick = () => { void navigator.clipboard?.writeText(perfText()).then(() => toast('Skopírované'), () => toast('Kopírovanie sa nepodarilo')); };
   $('setClose').onclick = () => $<HTMLDialogElement>('setDlg').close();
   $('setWho').onclick = () => { $<HTMLDialogElement>('setDlg').close(); askName(); };
   $('setBaby').addEventListener('submit', ev => {

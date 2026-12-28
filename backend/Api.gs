@@ -27,16 +27,22 @@ function doGet() {
   return json_({ ok: true, app: 'julkine-statistiky' });
 }
 
+var BOOT_ = true; // true, kým nepríde prvá požiadavka v tejto inštancii skriptu (studený štart)
+
 function doPost(e) {
+  const t0 = Date.now();
+  const cold = BOOT_;
+  BOOT_ = false;
   try {
     const req = JSON.parse((e && e.postData && e.postData.contents) || '{}');
-    if (req.fn === 'login') return json_({ ok: true, data: login_(req.idToken) });
+    if (req.fn === 'login') return json_({ ok: true, data: login_(req.idToken), ms: Date.now() - t0, cold: cold });
 
     CALLER_ = verifySession_(req.token).email;
     const funcs = apiFuncs_();
     if (typeof req.fn !== 'string' || !Object.prototype.hasOwnProperty.call(funcs, req.fn)) throw new Error('Neznáma funkcia.');
     const f = funcs[req.fn];
-    return json_({ ok: true, data: req.arg === undefined || req.arg === null ? f() : f(req.arg) });
+    const data = req.arg === undefined || req.arg === null ? f() : f(req.arg);
+    return json_({ ok: true, data: data, ms: Date.now() - t0, cold: cold }); // ms = čas práce servera (bez štartu a siete)
   } catch (err) {
     return json_({ ok: false, code: err.code || 'error', error: String(err && err.message ? err.message : err) });
   }

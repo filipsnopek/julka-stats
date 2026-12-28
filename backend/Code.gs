@@ -112,7 +112,7 @@ function addEntry(e) {
     putRow_(sh, sh.getLastRow() + 1, 1, [id || newId_(), c.t, TYPE_TO_TEXT[c.type], c.ml === null ? '' : c.ml, c.who, c.note, supToText_(c.sup)],
       ['@', '@', '@', '0', '@', '@', '@']);
     return state_();
-  });
+  }, ['entries']);
 }
 
 function updateEntry(e) {
@@ -128,7 +128,7 @@ function updateEntry(e) {
     putRow_(sh, row, 8, [c.who || '?', timeStr_(new Date())], ['@', '@']);
     ensureHeader_(sh);
     return state_();
-  });
+  }, ['entries']);
 }
 
 function deleteEntry(id) {
@@ -136,7 +136,7 @@ function deleteEntry(id) {
     const row = findRow_(String(id));
     if (row) sheet_().deleteRow(row);
     return state_();
-  });
+  }, ['entries']);
 }
 
 // ---------------------------------------------------------------- pomocné funkcie
@@ -152,7 +152,10 @@ function state_() {
   if (typeof CALLER_ !== 'undefined' && CALLER_) me = CALLER_; // e-mail prihláseného používateľa (nastavuje Api.gs)
   else { try { me = Session.getActiveUser().getEmail() || ''; } catch (err) {} }
   SUP_CACHE_ = null;
-  return { entries: readAll_(), growth: readGrowth_(), ms: readMs_(), sups: readSups_(), foods: readFoods_(), teeth: readTeeth_(), health: readHealth_(), me: me };
+  return {
+    entries: cached_('entries', readAll_), growth: cached_('growth', readGrowth_), ms: cached_('ms', readMs_), sups: cached_('sups', readSups_),
+    foods: cached_('foods', readFoods_), teeth: cached_('teeth', readTeeth_), health: cached_('health', readHealth_), me: me
+  };
 }
 
 function ss_() {
@@ -172,10 +175,94 @@ function sheet_() {
   return sh;
 }
 
-function withLock_(fn) {
+// ---- Cache stavu (CacheService): každý hárok zvlášť, aby sa pri čítaní nečítala celá tabuľka.
+// Zápis zneplatní len dotknutý hárok; ručná úprava tabuľky zneplatní všetko (onEdit), poistka je TTL.
+var CACHE_NAMES_ = ['entries', 'growth', 'ms', 'sups', 'foods', 'teeth', 'health'];
+var CACHE_TTL_ = 900;      // s – poistka, keby sa zmena v tabuľke nezachytila cez onEdit
+var CACHE_CHUNK_ = 30000;  // znakov na jeden kľúč (limit CacheService je 100 KB)
+var SKIP_CACHE_ = {};      // hárky, ktoré sa práve menia – čítajú sa priamo z tabuľky
+var LOCK_DEPTH_ = 0;
+
+function cacheVer_() {
+  try { return CacheService.getScriptCache().get('st1_ver') || ''; } catch (err) { return ''; }
+}
+
+function cacheGet_(name) {
+  try {
+    const c = CacheService.getScriptCache();
+    const n = Number(c.get('st1_' + name + '_n'));
+    if (!n) return null;
+    const keys = [];
+    for (let i = 0; i < n; i++) keys.push('st1_' + name + '_' + i);
+    const got = c.getAll(keys);
+    let s = '';
+    for (let i = 0; i < n; i++) {
+      const p = got[keys[i]];
+      if (p === undefined || p === null) return null;
+      s += p;
+    }
+    return JSON.parse(s);
+  } catch (err) { return null; }
+}
+
+function cachePut_(name, value) {
+  try {
+    const s = JSON.stringify(value);
+    const parts = {};
+    let n = 0;
+    for (let i = 0; i < s.length; i += CACHE_CHUNK_) { parts['st1_' + name + '_' + n] = s.substr(i, CACHE_CHUNK_); n++; }
+    parts['st1_' + name + '_n'] = String(n);
+    CacheService.getScriptCache().putAll(parts, CACHE_TTL_);
+  } catch (err) { /* cache je len urýchlenie */ }
+}
+
+/** Zneplatní cache daných hárkov (bez argumentu všetky) a zmení verziu, aby si pomalý čitateľ nezapísal starý stav. */
+function cacheBust_(names) {
+  try {
+    const keys = ['st1_ver'];
+    (names || CACHE_NAMES_).forEach(function (nm) { keys.push('st1_' + nm + '_n'); });
+    const c = CacheService.getScriptCache();
+    c.removeAll(keys);
+    c.put('st1_ver', String(Math.random()), CACHE_TTL_);
+  } catch (err) { /* nič */ }
+}
+
+function cached_(name, reader) {
+  if (SKIP_CACHE_[name]) return reader();
+  const hit = cacheGet_(name);
+  if (hit !== null) return hit;
+  const ver = cacheVer_();
+  const v = reader();
+  if (cacheVer_() === ver) cachePut_(name, v);
+  return v;
+}
+
+/** Ručná úprava tabuľky (jednoduchý trigger) – zahodí cache, aby sa zmena hneď prejavila v appke. */
+function onEdit() {
+  cacheBust_();
+}
+
+/** Zámok na zápis. names = hárky, ktoré zápis mení (bez argumentu všetky) – len tie sa po zápise čítajú znova. */
+function withLock_(fn, names) {
   const lock = LockService.getScriptLock();
   lock.waitLock(15000);
-  try { return fn(); } finally { lock.releaseLock(); }
+  const busted = names || CACHE_NAMES_;
+  const outer = LOCK_DEPTH_ === 0;
+  LOCK_DEPTH_++;
+  try {
+    if (outer) {
+      cacheBust_(busted);
+      busted.forEach(function (n) { SKIP_CACHE_[n] = true; });
+    }
+    return fn();
+  } finally {
+    LOCK_DEPTH_--;
+    if (outer) {
+      busted.forEach(function (n) { delete SKIP_CACHE_[n]; });
+      cacheBust_(busted);
+    }
+    lock.releaseLock();
+  }
 }
 
 function newId_() {
@@ -387,7 +474,7 @@ function addGrowth(g) {
     if (id && findRowIn_(gsh, id)) return state_();
     putRow_(gsh, gsh.getLastRow() + 1, 1, [id || newId_(), c.d, c.w === null ? '' : c.w, c.l === null ? '' : c.l, c.note], ['@', '@', '0', '0.0', '@']);
     return state_();
-  });
+  }, ['growth']);
 }
 
 function updateGrowth(g) {
@@ -398,7 +485,7 @@ function updateGrowth(g) {
     if (!row) throw new Error('Meranie sa nenašlo (možno ho medzitým niekto zmazal).');
     putRow_(sh, row, 2, [c.d, c.w === null ? '' : c.w, c.l === null ? '' : c.l, c.note], ['@', '0', '0.0', '@']);
     return state_();
-  });
+  }, ['growth']);
 }
 
 function deleteGrowth(id) {
@@ -407,7 +494,7 @@ function deleteGrowth(id) {
     const row = findRowIn_(sh, String(id));
     if (row) sh.deleteRow(row);
     return state_();
-  });
+  }, ['growth']);
 }
 
 function growthSheet_(ss) {
@@ -443,7 +530,7 @@ function updateSettings(s) {
     putRow_(sh, 4, 2, [bw], ['@']);
     putRow_(sh, 5, 2, [bl], ['@']);
     return state_();
-  });
+  }, ['growth']);
 }
 
 function settingsSheet_(ss) {
@@ -520,7 +607,7 @@ function addMilestone(m) {
     if (id && findRowIn_(sh, id)) return state_();
     putRow_(sh, sh.getLastRow() + 1, 1, [id || newId_(), c.d, c.icon, c.title, c.note], ['@', '@', '@', '@', '@']);
     return state_();
-  });
+  }, ['ms']);
 }
 
 function updateMilestone(m) {
@@ -531,7 +618,7 @@ function updateMilestone(m) {
     if (!row) throw new Error('Míľnik sa nenašiel (možno ho medzitým niekto zmazal).');
     putRow_(sh, row, 2, [c.d, c.icon, c.title, c.note], ['@', '@', '@', '@']);
     return state_();
-  });
+  }, ['ms']);
 }
 
 function deleteMilestone(id) {
@@ -540,7 +627,7 @@ function deleteMilestone(id) {
     const row = findRowIn_(sh, String(id));
     if (row) sh.deleteRow(row);
     return state_();
-  });
+  }, ['ms']);
 }
 
 function msSheet_(ss) {
@@ -782,7 +869,7 @@ function addFood(f) {
     if (id && findRowIn_(sh, id)) return state_();
     putRow_(sh, sh.getLastRow() + 1, 1, [id || newId_(), c.d, c.name, FOOD_REACT[c.r], c.note, c.who, c.t], ['@', '@', '@', '@', '@', '@', '@']);
     return state_();
-  });
+  }, ['foods']);
 }
 
 function updateFood(f) {
@@ -794,7 +881,7 @@ function updateFood(f) {
     putRow_(sh, row, 2, [c.d, c.name, FOOD_REACT[c.r], c.note], ['@', '@', '@', '@']);
     putRow_(sh, row, 7, [c.t], ['@']);
     return state_();
-  });
+  }, ['foods']);
 }
 
 function deleteFood(id) {
@@ -803,7 +890,7 @@ function deleteFood(id) {
     const row = findRowIn_(sh, String(id));
     if (row) sh.deleteRow(row);
     return state_();
-  });
+  }, ['foods']);
 }
 
 
@@ -855,7 +942,7 @@ function setTooth(t) {
     const row = toothRow_(sh, code) || sh.getLastRow() + 1;
     putRow_(sh, row, 1, [code, String(t.d), cleanText_(t.note, 200)], ['@', '@', '@']);
     return state_();
-  });
+  }, ['teeth']);
 }
 
 function clearTooth(code) {
@@ -864,7 +951,7 @@ function clearTooth(code) {
     const row = toothRow_(sh, String(code));
     if (row) sh.deleteRow(row);
     return state_();
-  });
+  }, ['teeth']);
 }
 
 
@@ -920,7 +1007,7 @@ function addHealth(h) {
     if (id && findRowIn_(sh, id)) return state_();
     putRow_(sh, sh.getLastRow() + 1, 1, [id || newId_(), c.d, HEALTH_TYPES[c.t], c.key, c.name, c.note], ['@', '@', '@', '@', '@', '@']);
     return state_();
-  });
+  }, ['health']);
 }
 
 function updateHealth(h) {
@@ -931,7 +1018,7 @@ function updateHealth(h) {
     if (!row) throw new Error('Záznam sa nenašiel (možno ho medzitým niekto zmazal).');
     putRow_(sh, row, 2, [c.d, HEALTH_TYPES[c.t], c.key, c.name, c.note], ['@', '@', '@', '@', '@']);
     return state_();
-  });
+  }, ['health']);
 }
 
 function deleteHealth(id) {
@@ -940,5 +1027,5 @@ function deleteHealth(id) {
     const row = findRowIn_(sh, String(id));
     if (row) sh.deleteRow(row);
     return state_();
-  });
+  }, ['health']);
 }

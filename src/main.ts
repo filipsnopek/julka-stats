@@ -4,7 +4,8 @@ import { getSess, showLogin } from './auth.js';
 import { ic } from './icons.js';
 import { API } from './config.js';
 import { S } from './state.js';
-import { refresh } from './sync.js';
+import { applyState, loadSnap, refresh, setSync } from './sync.js';
+import { render } from './render.js';
 import { store, todayKey } from './util.js';
 import { applyTheme } from './theme.js';
 import { initDateFields } from './datefield.js';
@@ -16,6 +17,7 @@ applyTheme();initDateFields();S.who=store('who')||'';showWho();
 document.querySelectorAll<HTMLElement>('[data-ic]').forEach(el => { if (!el.querySelector('.ic')) el.insertAdjacentHTML('afterbegin', ic(el.dataset.ic!)); });
 
 export function boot(): void {
+  {const sn=loadSnap();if(sn){applyState(sn,true);render(true);setSync('busy','aktualizujem…')}}
   refresh().then(()=>{
     if(!S.who){S.who=emailName();showWho();if(!S.who)askName();else if(!store('who'))askName()}
     else if(S.loaded&&store('hi')!==todayKey()){store('hi',todayKey());welcome(S.who)}
