@@ -782,6 +782,23 @@ function installBackup() {
   return backupNow();
 }
 
+/** Zahreje cache stavu (aby prvé otvorenie appky nečítalo tabuľku). Volá ho časový spúšťač z installWarmup(). */
+function warmup() {
+  state_();
+}
+
+/** Spusti raz ručne: nastaví spúšťač, ktorý každých 5 minút zahreje cache. Zruší sa spustením removeWarmup(). */
+function installWarmup() {
+  removeWarmup();
+  ScriptApp.newTrigger('warmup').timeBased().everyMinutes(5).create();
+  return warmup();
+}
+
+function removeWarmup() {
+  ScriptApp.getProjectTriggers().forEach(function (t) {
+    if (t.getHandlerFunction() === 'warmup') ScriptApp.deleteTrigger(t);
+  });
+}
 
 /** Stav zálohy pre obrazovku Nastavenia: {ok, last, count, folder} alebo {ok:false, error}. Nič nevytvára. */
 function backupStatus() {

@@ -23,16 +23,28 @@ const SESSION_DAYS = 90;
 
 var CALLER_ = ''; // e-mail aktuálneho volajúceho (nastaví doPost po overení)
 
-function doGet() {
-  return json_({ ok: true, app: 'julkine-statistiky' });
+/** GET /exec – stav servera. S ?warm=1 navyše prebudí skript a zahreje cache (pre pravidelný ping, napr. UptimeRobot). Nič nevracia. */
+function doGet(e) {
+  const warm = !!(e && e.parameter && e.parameter.warm);
+  if (warm) {
+    try { state_(); } catch (err) { /* ping nesmie padnúť */ }
+  }
+  return json_({ ok: true, app: 'julkine-statistiky', warm: warm });
 }
 
-var BOOT_ = true; // true, kým nepríde prvá požiadavka v tejto inštancii skriptu (studený štart)
+/** true, ak 10 minút neprišlo žiadne volanie (skript bol pravdepodobne uspatý). Globálne premenné sa medzi volaniami nezachovávajú, preto cache. */
+function afterPause_() {
+  try {
+    const c = CacheService.getScriptCache();
+    const idle = !c.get('st1_seen');
+    c.put('st1_seen', '1', 600);
+    return idle;
+  } catch (err) { return false; }
+}
 
 function doPost(e) {
   const t0 = Date.now();
-  const cold = BOOT_;
-  BOOT_ = false;
+  const cold = afterPause_();
   try {
     const req = JSON.parse((e && e.postData && e.postData.contents) || '{}');
     if (req.fn === 'login') return json_({ ok: true, data: login_(req.idToken), ms: Date.now() - t0, cold: cold });

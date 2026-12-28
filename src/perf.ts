@@ -32,7 +32,7 @@ function aggregate(): Agg[] {
 /** Text na skopírovanie (pre ladenie). */
 export function perfText(): string {
   const a = aggregate();
-  return 'volanie | počet | priemer celkom | server | sieť+štart | max | studené štarty\n' + a.map(x =>
+  return 'volanie | počet | priemer celkom | server | sieť+štart | max | po pauze\n' + a.map(x =>
     [x.fn, x.n, Math.round(x.total) + ' ms', x.srv === null ? '–' : Math.round(x.srv) + ' ms', x.rest === null ? '–' : Math.round(x.rest) + ' ms', x.max + ' ms', x.cold].join(' | ')).join('\n');
 }
 
@@ -44,8 +44,8 @@ export function paintPerf(): void {
   const cold = rows.filter(r => r.cold).length;
   const hasSrv = rows.some(r => r.srv !== null);
   el.innerHTML = `<p class="sub" style="margin:0 0 8px">Posledných ${rows.length} volaní: typicky <b>${sec(med)}</b>, najdlhšie ${sec(Math.max(...rows.map(r => r.total)))}`
-    + (hasSrv ? `, studených štartov servera ${cold}.` : '. Server zatiaľ nehlási svoj čas (nasaď nový Code.gs a Api.gs).') + '</p>'
+    + (hasSrv ? `, po dlhšej pauze (10 min+) ${cold}×.` : '. Server zatiaľ nehlási svoj čas (nasaď nový Code.gs a Api.gs).') + '</p>'
     + '<div class="perft"><div class="perfh"><span>Volanie</span><span>Počet</span><span>Celkom</span><span>Server</span><span>Sieť + štart</span></div>'
     + a.map(x => `<div><span>${x.fn === 'getState' ? 'načítanie' : x.fn}</span><span>${x.n}</span><span>${sec(x.total)}</span><span>${x.srv === null ? '–' : sec(x.srv)}</span><span>${x.rest === null ? '–' : sec(x.rest)}</span></div>`).join('') + '</div>'
-    + '<p class="sub" style="margin:8px 0 0"><b>Server</b> = ako dlho pracoval skript (čítanie tabuľky). <b>Sieť + štart</b> = cesta k Googlu a prebudenie skriptu. Ak je veľké prvé číslo, pomáha cache, ak druhé, je to Google/sieť.</p>';
+    + '<p class="sub" style="margin:8px 0 0"><b>Server</b> = ako dlho pracoval skript (čítanie tabuľky). <b>Sieť + štart</b> = cesta k Googlu a prebudenie skriptu (Apps Script má stálu réžiu okolo 1 – 1,5 s). Ak je veľké Server, pomáha cache, ak Sieť + štart, je to Google.</p>';
 }
