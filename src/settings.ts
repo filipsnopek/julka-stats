@@ -7,10 +7,9 @@ import { toast } from './toast.js';
 import { $, errMsg } from './util.js';
 import { askName, markTheme } from './who.js';
 import { getStageMode, setStageMode, type StageMode } from './stage.js';
+import type { AppState } from './types.js';
 import { syncDates } from './datefield.js';
 import { paintPerf, perfClear, perfText } from './perf.js';
-
-interface BackupInfo { ok: boolean; last?: string; count?: number; error?: string }
 
 function fillBaby(): void {
   const st = S.growth.settings || {};
@@ -20,19 +19,6 @@ function fillBaby(): void {
   $<HTMLInputElement>('setBl').value = st.bl != null ? String(st.bl) : '';
   syncDates();
 }
-function paintBackup(b: BackupInfo | null): void {
-  const t = $('bkTxt');
-  if (!b) { t.textContent = 'Stav zálohy sa nepodarilo načítať.'; return; }
-  if (!b.ok) { t.textContent = 'Záloha: ' + (b.error || 'chyba') + '. Spusti v Apps Script funkciu installBackup.'; return; }
-  if (!b.last) { t.textContent = 'Zatiaľ nie je žiadna záloha. Spusti v Apps Script funkciu installBackup alebo klikni nižšie.'; return; }
-  const d = b.last.slice(8, 10) + '. ' + b.last.slice(5, 7) + '. ' + b.last.slice(0, 4);
-  t.textContent = 'Posledná záloha: ' + d + ' · uložených kópií: ' + (b.count || 0) + '. Robí sa automaticky každú noc.';
-}
-async function loadBackup(): Promise<void> {
-  $('bkTxt').textContent = 'Načítavam…';
-  try { paintBackup(await call<BackupInfo>('backupStatus', undefined)); } catch { paintBackup(null); }
-}
-
 function markStage(): void { document.querySelectorAll<HTMLElement>('#stageSel button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.st === getStageMode()))); }
 
 export function openSettings(): void {
@@ -42,7 +28,6 @@ export function openSettings(): void {
   markTheme();
   $('setWho').textContent = (S.who || '?') + ' · zmeniť meno';
   $<HTMLDialogElement>('setDlg').showModal();
-  void loadBackup();
   paintPerf();
 }
 
@@ -69,9 +54,39 @@ export function initSettings(): void {
   });
   $('bkNow').onclick = async () => {
     const b = $<HTMLButtonElement>('bkNow');
-    b.disabled = true; b.textContent = 'Zálohujem…';
-    try { paintBackup(await call<BackupInfo>('backupRun', undefined)); toast('Záloha hotová'); }
-    catch (e) { toast('Záloha zlyhala: ' + errMsg(e)); }
-    b.disabled = false; b.textContent = 'Zálohovať teraz';
+    b.disabled = true; b.textContent = 'Pripravujem…';
+    try {
+      const st = await call<Record<string, unknown>>('getState', undefined);
+      delete st.me;
+      const d = new Date(), p2 = (n: number): string => String(n).padStart(2, '0');
+      const day = d.getFullYear() + '-' + p2(d.getMonth() + 1) + '-' + p2(d.getDate());
+      const blob = new Blob([JSON.stringify({ app: 'julkine-statistiky', saved: day, state: st }, null, 1)], { type: 'application/json' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob); a.download = 'julkine-statistiky-' + day + '.json';
+      document.body.appendChild(a); a.click(); a.remove();
+      window.setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+      toast('Záloha stiahnutá');
+    } catch (e) { toast('Záloha zlyhala: ' + errMsg(e)); }
+    b.disabled = false; b.textContent = 'Stiahnuť zálohu';
+  };
+  $('bkRestore').onclick = () => $<HTMLInputElement>('bkFile').click();
+  $<HTMLInputElement>('bkFile').onchange = async () => {
+    const inp = $<HTMLInputElement>('bkFile');
+    const f = inp.files?.[0];
+    inp.value = '';
+    if (!f) return;
+    try {
+      const o = JSON.parse(await f.text()) as { state?: { entries?: unknown[] } };
+      const st = o.state || (o as { entries?: unknown[] });
+      if (!st || !Array.isArray((st as { entries?: unknown[] }).entries)) { toast('Toto nie je záloha z tejto appky'); return; }
+      const n = (st as { entries: unknown[] }).entries.length;
+      if (!window.confirm('Obnoviť zo zálohy? Všetky terajšie údaje sa NAHRADIA údajmi zo súboru (' + n + ' záznamov kŕmenia a stolice).')) return;
+      const b = $<HTMLButtonElement>('bkRestore');
+      b.disabled = true; b.textContent = 'Obnovujem…';
+      try {
+        const res = await call<AppState>('restoreState', { confirm: true, state: st });
+        applyState(res); render(); toast('Obnovené: ' + res.entries.length + ' záznamov');
+      } finally { b.disabled = false; b.textContent = 'Obnoviť zo zálohy…'; }
+    } catch (e) { toast('Obnova zlyhala: ' + errMsg(e)); }
   };
 }

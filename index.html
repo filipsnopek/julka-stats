@@ -950,8 +950,10 @@ header #who{padding:3px;min-height:36px}header .chip.gear{width:38px;height:38px
   </details>
 
   <details class="setsec"><summary>Záloha</summary>
-    <p class="sub" id="bkTxt" style="margin:0 0 10px">Načítavam…</p>
-    <button type="button" class="btn block" id="bkNow">Zálohovať teraz</button>
+    <p class="sub" style="margin:0 0 10px">Stiahne všetky údaje do jedného súboru. Odporúčam občas (napr. raz mesačne) a uložiť ho na Disk alebo do počítača.</p>
+    <button type="button" class="btn block" id="bkNow">Stiahnuť zálohu</button>
+    <button type="button" class="btn block" id="bkRestore" style="margin-top:8px">Obnoviť zo zálohy…</button>
+    <input type="file" id="bkFile" accept=".json,application/json" hidden>
   </details>
 
   <details class="setsec" id="perfSec"><summary>Rýchlosť</summary>

@@ -58,8 +58,6 @@
   deleteMilestone:i=>{mss=mss.filter(x=>x.id!==i);return st()},
   addSup:s=>{const f=sups.find(x=>x.n.toLowerCase()===s.name.toLowerCase());if(f)f.a=true;else sups.push({k:'x'+(++n),n:s.name,i:s.icon,a:true});return st()},
   updateSettings:v=>{Object.assign(settings,{name:v.name,birth:v.birth,bw:v.bw,bl:v.bl});return st()},
-  backupStatus:()=>({ok:true,last:dk(now),count:12}),
-  backupRun:()=>({ok:true,last:dk(now),count:13}),
   addFood:f=>{if(!foods.some(x=>x.id===f.id))foods.push(Object.assign({},f,{id:f.id||id()}));return st()},
   updateFood:f=>{foods=foods.map(x=>x.id===f.id?Object.assign({},x,f):x);return st()},
   deleteFood:i=>{foods=foods.filter(x=>x.id!==i);return st()},

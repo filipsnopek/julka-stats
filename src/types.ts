@@ -101,7 +101,7 @@ export type ApiFn =
   | 'addMilestone' | 'updateMilestone' | 'deleteMilestone'
   | 'addFood' | 'updateFood' | 'deleteFood'
   | 'setTooth' | 'clearTooth' | 'addHealth' | 'updateHealth' | 'deleteHealth'
-  | 'addSup' | 'removeSup' | 'orderSups' | 'updateSettings' | 'backupStatus' | 'backupRun';
+  | 'addSup' | 'removeSup' | 'orderSups' | 'updateSettings' | 'restoreState';
 
 export interface ApiOk<T> { ok: true; data: T; /** čas práce servera (ms) */ ms?: number; /** prvá požiadavka v čerstvej inštancii skriptu */ cold?: boolean }
 export interface ApiErr { ok: false; code?: string; error?: string }
