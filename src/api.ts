@@ -1,6 +1,5 @@
 import { clearSess, getSess, showLogin } from './auth.js';
 import { CFG } from './config.js';
-import { perfAdd } from './perf.js';
 import { S } from './state.js';
 import type { ApiErr, ApiFn, ApiOk } from './types.js';
 import { $ } from './util.js';
@@ -13,7 +12,6 @@ export async function call<T = any>(fn: ApiFn, arg?: unknown): Promise<T> {
     throw new Error('Najprv sa prihlás.');
   }
   let r: Response;
-  const t0 = performance.now();
   try {
     r = await fetch(CFG.apiUrl!, {
       method: 'POST',
@@ -26,7 +24,6 @@ export async function call<T = any>(fn: ApiFn, arg?: unknown): Promise<T> {
   }
   let j: ApiOk<T> | ApiErr;
   try { j = await r.json(); } catch { throw new Error('Server neodpovedal správne.'); }
-  if (j.ok) perfAdd(fn, performance.now() - t0, j.ms, j.cold);
   if (!j.ok) {
     if (j.code === 'auth') {
       clearSess();
