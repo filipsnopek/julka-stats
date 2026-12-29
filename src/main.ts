@@ -24,3 +24,8 @@ export function boot(): void {
   });
 }
 if(API&&!getSess())showLogin();else boot();
+
+/** Service worker: lokálna cache ikoniek (pozri sw.js). Mimo https/localhost sa nič nedeje. */
+if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
+  window.addEventListener('load', () => { navigator.serviceWorker.register('sw.js').catch(() => { /* nevadí */ }); });
+}
