@@ -42,14 +42,14 @@ function showLoadErr(msg: string): void {
   $('retryLoad').onclick=()=>{el.innerHTML=loadingHtml;S.fails=0;refresh(true)};
 }
 /* Poradie zápisov: pomalá odpoveď getState nesmie prepísať novší stav (inak by čerstvo pridaný záznam na chvíľu zmizol). */
-let mutStarted=0,mutDone=0,mutLast:AppState|null=null;
+let mutStarted=0,mutDone=0,refStarted=0,mutLast:AppState|null=null;
 export async function refresh(manual?: boolean): Promise<void> {
   if(S.inflight>0)return;
   if(API&&!getSess())return;
   setSync('busy','synchronizujem…');
-  const m0=mutStarted;
+  const m0=mutStarted,r0=++refStarted;
   try{const first=!S.loaded;const st=await call<AppState>('getState');
-    if(S.inflight>0||mutStarted!==m0)return; // medzitým prebehol zápis – tento stav je už zastaraný
+    if(S.inflight>0||mutStarted!==m0||r0!==refStarted)return; // zastaraná odpoveď (zápis alebo novšia obnova) // medzitým prebehol zápis – tento stav je už zastaraný
     applyState(st);S.fails=0;if(first)markFresh();render(true);if(newSummary())window.setTimeout(()=>{clearNew();render()},60000);else if(manual&&!first)toast('Aktualizované')}
   catch(e){
     S.fails=(S.fails||0)+1;setSync('err','offline');
