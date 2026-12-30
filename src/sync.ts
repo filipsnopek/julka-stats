@@ -41,11 +41,16 @@ function showLoadErr(msg: string): void {
   el.querySelector('span')!.textContent=msg==='Failed to fetch'?'Skontroluj pripojenie k internetu.':msg;
   $('retryLoad').onclick=()=>{el.innerHTML=loadingHtml;S.fails=0;refresh(true)};
 }
+/* Poradie zápisov: pomalá odpoveď getState nesmie prepísať novší stav (inak by čerstvo pridaný záznam na chvíľu zmizol). */
+let mutStarted=0,mutDone=0,mutLast:AppState|null=null;
 export async function refresh(manual?: boolean): Promise<void> {
   if(S.inflight>0)return;
   if(API&&!getSess())return;
   setSync('busy','synchronizujem…');
-  try{const first=!S.loaded;applyState(await call<AppState>('getState'));S.fails=0;if(first)markFresh();render(true);if(newSummary())window.setTimeout(()=>{clearNew();render()},60000);else if(manual&&!first)toast('Aktualizované')}
+  const m0=mutStarted;
+  try{const first=!S.loaded;const st=await call<AppState>('getState');
+    if(S.inflight>0||mutStarted!==m0)return; // medzitým prebehol zápis – tento stav je už zastaraný
+    applyState(st);S.fails=0;if(first)markFresh();render(true);if(newSummary())window.setTimeout(()=>{clearNew();render()},60000);else if(manual&&!first)toast('Aktualizované')}
   catch(e){
     S.fails=(S.fails||0)+1;setSync('err','offline');
     if(!S.loaded&&S.fails<3){setTimeout(()=>refresh(),2500);return} // pri štarte skúsime ešte raz-dvakrát potichu
@@ -55,7 +60,11 @@ export async function refresh(manual?: boolean): Promise<void> {
 }
 /** Zapíše zmenu na server; pri chybe zobrazí toast a vráti null. */
 export async function mutate(fn: ApiFn, payload: unknown, onFail?: () => void): Promise<AppState | null> {
-  S.inflight++;setSync('busy','ukladám…');
-  try{const st=await call<AppState>(fn,payload);S.inflight--;buzz(12);return st}
+  S.inflight++;mutStarted++;const my=mutStarted;setSync('busy','ukladám…');
+  try{
+    let st=await call<AppState>(fn,payload);S.inflight--;buzz(12);
+    // odpovede sa môžu predbehnúť: staršia odpoveď nesmie prepísať novší stav
+    if(my>mutDone){mutDone=my;mutLast=st}else if(mutLast)st=mutLast;
+    return st}
   catch(e){S.inflight--;setSync('err','chyba ukladania');buzz([40,60,40]);toast('Uloženie zlyhalo: '+errMsg(e));if(onFail)onFail();return null}
 }
