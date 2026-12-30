@@ -11,25 +11,30 @@ export async function call<T = any>(fn: ApiFn, arg?: unknown): Promise<T> {
     if ($('login').hidden) void showLogin();
     throw new Error('Najprv sa prihlás.');
   }
-  // Bez časového limitu by zaseknuté spojenie (výpadok signálu) točilo indikátor donekonečna a blokovalo ďalšie obnovy.
-  const ac = new AbortController();
-  const timer = window.setTimeout(() => ac.abort(), fn === 'restoreState' ? 120000 : 25000);
-  let r: Response;
-  let j: ApiOk<T> | ApiErr;
-  try {
+  // Bez časového limitu by zaseknuté spojenie (výpadok signálu, "mŕtve" spojenie po uspatí telefónu) točilo indikátor donekonečna.
+  // Čítanie stavu je bezpečné opakovať: krátky limit + jeden automatický pokus na nové spojenie (to ručný reštart appky robil za teba).
+  const readOnly = fn === 'getState';
+  const limit = fn === 'restoreState' ? 120000 : readOnly ? 5000 : 25000;
+  let j: ApiOk<T> | ApiErr | undefined;
+  for (let attempt = 0; !j; attempt++) {
+    const ac = new AbortController();
+    const timer = window.setTimeout(() => ac.abort(), readOnly && attempt > 0 ? 12000 : limit);
     try {
-      r = await fetch(CFG.apiUrl!, {
+      const r = await fetch(CFG.apiUrl!, {
         method: 'POST',
         headers: { 'Content-Type': 'text/plain;charset=utf-8' },
         body: JSON.stringify({ fn, arg, token: sess.token }),
         redirect: 'follow',
+        cache: 'no-store',
+        keepalive: false,
         signal: ac.signal,
       });
+      j = await r.json();
     } catch {
+      if (readOnly && attempt === 0) continue;
       throw new Error(ac.signal.aborted ? 'Server neodpovedal včas.' : 'Bez pripojenia.');
-    }
-    try { j = await r.json(); } catch { throw new Error(ac.signal.aborted ? 'Server neodpovedal včas.' : 'Server neodpovedal správne.'); }
-  } finally { window.clearTimeout(timer); }
+    } finally { window.clearTimeout(timer); }
+  }
   if (!j.ok) {
     if (j.code === 'auth') {
       clearSess();
