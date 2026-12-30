@@ -140,7 +140,9 @@ export function renderGrowth(): void {
     }else stats=`<div class="card empty" style="margin-top:10px"><span class="big">${ic(isW?'scale':'ruler')}</span>Zatiaľ bez ${isW?'váhy':'nameranej dĺžky'}.</div>`;
   }
   const arr=isW?wRows:lRows,key: 'w'|'l'=isW?'w':'l';
-  const list=arr.slice().reverse().map(r=>{
+  const GLIM=5,gkey=isW?'w':'l',gAll=!!S.gAll?.[gkey];
+  const rev=arr.slice().reverse();
+  const list=(gAll?rev:rev.slice(0,GLIM)).map(r=>{
     const age=hasBirth?ageD(r.d,st.birth!):null;
     const prev=arr.filter(x=>x.d<r.d||(x.d===r.d&&x.id<r.id)).slice(-1)[0];
     const diff=prev?r[key]!-prev[key]!:null;
@@ -158,7 +160,7 @@ export function renderGrowth(): void {
         <div id="${isW?'gc1':'gc2'}"></div></div>
     </div>`:''}
     <h3 class="msub">${isW?'Merania váhy':'Merania dĺžky'}</h3>
-    <div class="card">${list?`<ul class="list">${list}</ul>`:`<div class="empty"><span class="big">${ic(isW?'scale':'ruler')}</span>Zatiaľ žiadne merania.</div>`}</div>`;
+    <div class="card">${list?`<ul class="list">${list}</ul>${rev.length>GLIM?`<button type="button" class="more" data-gall="${gkey}">${gAll?'Zobraziť menej':'Zobraziť všetky ('+rev.length+')'}</button>`:''}`:`<div class="empty"><span class="big">${ic(isW?'scale':'ruler')}</span>Zatiaľ žiadne merania.</div>`}</div>`;
   };
   $('p-growth').innerHTML=devSw()+`
     <div class="toolbar" style="justify-content:space-between;margin-bottom:2px">

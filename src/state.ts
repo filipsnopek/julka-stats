@@ -51,6 +51,7 @@ export interface AppStore {
   gtips: Record<string, string[]>;
   /** míľniky: zobraziť všetky */
   msAll?: boolean;
+  gAll?: Record<string, boolean | undefined>;
 }
 
 export const S: AppStore = {

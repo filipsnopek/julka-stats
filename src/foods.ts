@@ -124,7 +124,8 @@ export function statsP(): string {
   const list = [...S.foods].sort((a, b) => (a.d === b.d ? (a.id < b.id ? 1 : -1) : a.d < b.d ? 1 : -1));
   const names = new Set(list.map(f => norm(f.name)));
   const bad = list.filter(f => f.r === 'tummy' || f.r === 'rash').length;
-  const rows = list.map(f => {
+  const FLIM = 10, fAll = !!S.gAll?.f;
+  const rows = (fAll ? list : list.slice(0, FLIM)).map(f => {
     const r = REACT[f.r] || REACT.ok;
     return `<li><button type="button" class="row${String(f.id).startsWith('tmp') ? ' pending' : ''}" data-editf="${esc(f.id)}"><span class="ico o" style="background:var(--feed-soft)">${ic(foodIc(f.name))}</span>
       <span class="rmain"><b>${esc(f.name)}</b><small>${shortDate(f.d)}${f.t ? ' · ' + f.t : ''}${f.note ? ' · ' + esc(f.note) : ''}</small></span>
@@ -137,7 +138,7 @@ export function statsP(): string {
     <div class="card stat"><small>S reakciou</small><b>${bad}</b><span>bruško alebo vyrážka</span></div></div>
     ${algCard()}
     ${reactCard()}
-    ${list.length ? `<h2>Vyskúšané potraviny</h2><div class="card"><ul class="list">${rows}</ul></div>`
+    ${list.length ? `<h2>Vyskúšané potraviny</h2><div class="card"><ul class="list">${rows}</ul>${list.length > FLIM ? `<button type="button" class="more" data-gall="f">${fAll ? 'Zobraziť menej' : 'Zobraziť všetky (' + list.length + ')'}</button>` : ''}</div>`
       : (td ? '<p class="sub" style="margin:14px 4px">Zatiaľ nič. Zapíš sem každú novú potravinu a ako ju dieťatko prijalo.</p>' : '<p class="sub" style="margin:14px 4px">Zatiaľ nič. Príkrmy sa zvyčajne začínajú okolo 6. mesiaca. Zapíš sem každú novú potravinu a ako ju dieťatko prijalo.</p>')}`;
 }
 

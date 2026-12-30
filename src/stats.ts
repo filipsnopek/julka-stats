@@ -167,7 +167,7 @@ export function statsJ(months: string[]): string {
   const before=new Set(S.foods.filter(f=>f.d<(wk?weekStartKey():S.month+'-01')).map(f=>f.name.trim().toLowerCase()));
   const fresh=new Set(fs.map(f=>f.name.trim().toLowerCase()).filter(n=>!before.has(n))).size;
   const cnt=new Map<string,{n: string;c: number}>();fs.forEach(f=>{const k=f.name.trim().toLowerCase(),e=cnt.get(k)||{n:f.name,c:0};e.c++;cnt.set(k,e)});
-  const top=[...cnt.values()].sort((a,b)=>b.c-a.c||(a.n<b.n?-1:1)).slice(0,6);
+  const topAll=[...cnt.values()].sort((a,b)=>b.c-a.c||(a.n<b.n?-1:1)),TLIM=10,tAll=!!S.gAll?.j,top=tAll?topAll:topAll.slice(0,TLIM);
   const avg=dayN?Math.round(fs.length/dayN*10)/10:0;
   const rows=top.map(e=>`<li><div class="row"><span class="ico o" style="background:var(--feed-soft)">${ic(foodIc(e.n))}</span><span class="rmain"><b>${esc(e.n)}</b></span><span class="pill fr">${e.c}×</span></div></li>`).join('');
   const nm=S.growth.settings?.name||'Dieťatko',ate=/a$/.test(nm)?'zjedla':'zjedol';
@@ -176,7 +176,7 @@ export function statsJ(months: string[]): string {
     <h2>Grafy</h2>
     <div class="charts"><div class="card"><h3>Jedál za deň</h3><p class="sub">Čiarkovaná čiara je priemer.</p><div id="fch1"></div></div></div>
     <h2>Najčastejšie jedlá</h2>
-    ${rows?`<div class="card"><ul class="list">${rows}</ul></div>`:emptyCard('Zatiaľ žiadne jedlá.')}`;
+    ${rows?`<div class="card"><ul class="list">${rows}</ul>${topAll.length>TLIM?`<button type="button" class="more" data-gall="j">${tAll?'Zobraziť menej':'Zobraziť všetky ('+topAll.length+')'}</button>`:''}</div>`:emptyCard('Zatiaľ žiadne jedlá.')}`;
 }
 export function drawFoodCharts(): void {
   const c=$('fch1');if(!c)return;
