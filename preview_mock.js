@@ -86,6 +86,7 @@
   document.body.appendChild(sw);
 
 
+
 const b=document.createElement('div');b.textContent='NÁHĽAD – testovacie dáta (neukladá sa)';
   b.style.cssText='position:fixed;top:0;left:0;right:0;z-index:99;background:#e8590c;color:#fff;font:700 11px system-ui;text-align:center;padding:2px;pointer-events:none';document.body.appendChild(b)});
 })();

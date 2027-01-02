@@ -10,6 +10,14 @@ const PICK = ['pill', 'g_ui_vitamind', 'g_ui_probiotika', 'g_ui_simetikon', 'g_u
 let picked = 'pill';
 
 function listHtml(): string {
+  return activeHtml() + hiddenHtml();
+}
+function hiddenHtml(): string {
+  const hid = SUPS_ALL.filter(x => !SUPS.some(a => a.k === x.k));
+  if (!hid.length) return '';
+  return `<p class="sub suphidh">Skryté doplnky (${hid.length})</p>` + hid.map(x => `<div class="suphid"><span aria-hidden="true">${x.e}</span><span class="nm">${esc(x.n)}</span><button type="button" data-show="${esc(x.k)}" aria-label="Obnoviť ${esc(x.n)}">Obnoviť</button></div>`).join('');
+}
+function activeHtml(): string {
   return SUPS.map(x => `<div class="suprow" data-k="${esc(x.k)}"><button type="button" class="grab" data-grab="${esc(x.k)}" aria-label="Presunúť ${esc(x.n)}: potiahni, alebo použi šípky hore a dole">⠿</button><span aria-hidden="true">${x.e}</span><span class="nm">${esc(x.n)}</span><button type="button" data-rm="${esc(x.k)}" aria-label="Skryť ${esc(x.n)}">Skryť</button></div>`).join('')
     || '<p class="sub" style="margin:0">Zatiaľ žiadne doplnky.</p>';
 }
@@ -85,6 +93,15 @@ export function initSupMgr(): void {
     if (b) { picked = b.dataset.i!; paint(); }
   });
   $('supList').addEventListener('click', async ev => {
+    const sh = (ev.target as HTMLElement).closest<HTMLButtonElement>('button[data-show]');
+    if (sh) {
+      const x = SUPS_ALL.find(v => v.k === sh.dataset.show);
+      if (!x) return;
+      sh.disabled = true;
+      const st = await mutate('addSup', { name: x.n, icon: x.i }, () => refresh());
+      if (st) { applyState(st); render(); paint(); toast('„' + x.n + '“ znova v ponuke'); } else sh.disabled = false;
+      return;
+    }
     const b = (ev.target as HTMLElement).closest<HTMLButtonElement>('button[data-rm]');
     if (!b) return;
     b.disabled = true;

@@ -359,6 +359,10 @@ select{-webkit-appearance:none;appearance:none;padding-right:42px;font-weight:65
 .supwrap{margin-top:8px}.supwrap .supbar{margin-top:2px}
 .supadd{display:block;margin:0 0 0 auto;padding:6px 4px;border:0;background:transparent;color:var(--muted);font:inherit;font-size:13px;font-weight:700;cursor:pointer}
 .supbar{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:10px}
+
+/* Doplnky: karty vyplnia šírku riadku podľa počtu (1 alebo 2), výška ostáva rovnaká ako pri 3 */
+.supbar[data-n="1"]{grid-template-columns:1fr}
+.supbar[data-n="2"]{grid-template-columns:1fr 1fr}
 button.sc.add-unused{grid-column:1/-1;min-height:0;padding:8px;text-align:center;font-weight:700;font-size:13px;border-style:dashed;color:var(--muted);background:transparent}
 .pill.fr{font-size:12px}.pill.fr.ok{background:var(--feed-soft);color:var(--feed-ink)}.pill.fr.warn{background:#ffe3df;color:#b3261e}.pill.fr:not(.ok):not(.warn){background:var(--bg);color:var(--muted)}
 .chips#fSug{display:flex;flex-wrap:wrap;gap:6px}.chips#fSug button{padding:6px 11px;font-size:13px;width:auto;min-height:0;flex:none}
@@ -386,6 +390,7 @@ details.setsec:first-of-type{border-top:0}
 @media (max-width:420px){#dot:not(.busy):not(.err)+#syncTxt{display:none}}.chip.gear .ic{width:20px;height:20px}
 .suplist{display:flex;flex-direction:column;gap:6px;margin:0 0 14px}
 .suprow{display:flex;align-items:center;gap:10px;border:2px solid var(--line);border-radius:14px;padding:6px 8px 6px 10px;font-weight:700}
+.suphidh{margin:12px 0 6px}.suphid{display:flex;align-items:center;gap:10px;border:1px dashed var(--line);border-radius:14px;padding:6px 8px 6px 14px;font-weight:700;color:var(--muted);margin-bottom:6px}.suphid .ic{width:24px;height:24px;flex:none;opacity:.7}.suphid .nm{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis}.suphid button{flex:none;border:1px solid var(--feed);background:transparent;color:var(--feed);font:inherit;font-weight:800;font-size:13px;padding:6px 12px;border-radius:99px;cursor:pointer}
 .suprow .ic{width:24px;height:24px;flex:none}.suprow span.nm{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis}
 .suprow .grab{flex:none;width:30px;height:34px;padding:0;font-size:20px;line-height:1;letter-spacing:-2px;color:var(--muted);touch-action:none;cursor:grab;user-select:none;-webkit-user-select:none}.suprow .grab:active{cursor:grabbing}
 .suprow.drag{position:relative;z-index:3;background:var(--card);box-shadow:0 8px 22px rgba(0,0,0,.22);border-color:var(--feed)}.suprow{touch-action:pan-y}
