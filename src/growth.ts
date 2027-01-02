@@ -53,9 +53,9 @@ export function growthBar(v: number, i: number, age: number): string {
     <div class="gscale"><span>málo</span><span>priemer</span><span>veľa</span></div>
     <span class="gpill ${zone[1]}">${zone[0]}</span>`;
 }
+/** Percentil nameranej hodnoty (rovnaké číslo ako na páse s medvedíkom). */
 export function posLabel(v: number, i: number, age: number): string {
-  const a=whoAt(age,i),b=whoAt(age,i+1),c=whoAt(age,i+2);
-  return v<a?'pod P15':v<b?'P15 – P50':v<c?'P50 – P85':'nad P85';
+  return 'P'+Math.max(1,Math.min(99,pctOf(v,i,age)));
 }
 export function growthRows(): GrowthRow[] {return S.growth.rows.concat(S.gtemps).slice().sort((a,b)=>a.d<b.d?-1:a.d>b.d?1:0)}
 
