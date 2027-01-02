@@ -24,6 +24,7 @@ export function setMl(v: number|string|null): void {
   document.querySelectorAll<HTMLElement>('#chips button').forEach(b=>b.setAttribute('aria-pressed',String(Number(b.dataset.v)===Number(v))));
 }
 export function setSup(arr: SupKey[]): void {
+  $('sups').dataset.n=String(SUPS.length);
   $('sups').innerHTML=SUPS.map(x=>`<button type="button" class="sup" data-k="${x.k}" aria-pressed="${arr.includes(x.k)}"><span class="se">${x.e}</span>${esc(x.n)}</button>`).join('');
 }
 export function getSup(): SupKey[] {return[...document.querySelectorAll<HTMLElement>('#sups .sup[aria-pressed=true]')].map(b=>b.dataset.k as SupKey)}
